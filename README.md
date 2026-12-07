@@ -11,6 +11,18 @@ Manage Docker Sandboxes from Herdr Desktop:
 
 ![The Docker Sandboxes panel in Herdr Desktop 0.1.20, with the button left of the tabs (example sandboxes)](preview.png)
 
+## Quick install
+You need Node.js 22 or later, Herdr Desktop and Docker Sandboxes (see [Requirements](#requirements)). In a terminal, as your normal user (not as administrator or root):
+
+```sh
+npx --yes github:1offdev/herdr-docker-sbx               # install or upgrade
+npx --yes github:1offdev/herdr-docker-sbx --uninstall   # uninstall
+```
+
+On Windows PowerShell, use `npx.cmd` in place of `npx`. Then open Herdr's command palette (Ctrl+Shift+P, Cmd+Shift+P on macOS) and type **Docker Sandboxes**.
+
+Uninstalling never touches your sandboxes, Herdr machines, credentials or anything Docker Sandboxes stores. Herdr Desktop has no built-in mod installer, so this installer is the way in. This is a Herdr **Desktop** mod, not a TUI plugin.
+
 > **Status: 0.4.0.** Tested with Herdr Desktop 0.1.20, Herdr Core 0.1.23 and `sbx` 0.55: every feature in the Desktop window on Linux, and the installer and `sbx` integration on Windows 11 x64. macOS hasn't been tested with this release yet. Reports are welcome in the issues.
 
 ## Requirements
@@ -18,8 +30,8 @@ Manage Docker Sandboxes from Herdr Desktop:
 - Docker Sandboxes (`sbx`) 0.54 or later, signed in (`sbx login`). 0.55.0 is recommended (security fix).
 - Node.js 22 or later (only for the installer).
 
-## Install from a local copy (all platforms)
-Clone this repository (or download it as a ZIP and unpack it). Then run the installer **as your normal user** (not as administrator or root) in a terminal where `hc` and `herdr-app` work.
+## Install from a local copy
+Instead of npx, you can clone this repository (or download it as a ZIP and unpack it). Then run the installer **as your normal user** (not as administrator or root) in a terminal where `hc` and `herdr-app` work.
 
 **macOS** (Terminal):
 ```sh
@@ -53,20 +65,13 @@ What the installer does:
 
 The app home is `~/.config/herdr-app`, or `%USERPROFILE%\.config\herdr-app` on Windows, or `$HERDR_APP_HOME`.
 
-**Upgrade:** run `node install.mjs` again from the new copy, the same way on every OS. The previous version is kept under `<app home>/data/docker-sbx-backups/`. Files you edited are never overwritten: the installer stops and asks you to move them aside.
+**Upgrade:** run the npx command again, or `node install.mjs` from a newer copy, the same way on every OS. The previous version is kept under `<app home>/data/docker-sbx-backups/`. Files you edited are never overwritten: the installer stops and asks you to move them aside.
 
-**Uninstall:**
+**Uninstall:** `npx --yes github:1offdev/herdr-docker-sbx --uninstall`, or from a local copy:
 ```sh
 node install.mjs --uninstall
 ```
 This moves the mod to a backup and removes the mod's own floating button from any layout that has it (keeping a copy of each file). It never deletes or changes sandboxes, Herdr machines, workspaces, credentials, agent histories, other mods, or anything sbx stores (secrets, network rules, MCP registrations, shared skills, templates).
-
-Or install straight from GitHub, without a local copy:
-```sh
-npx --yes github:1offdev/herdr-docker-sbx                 # install or upgrade
-npx --yes github:1offdev/herdr-docker-sbx --uninstall     # uninstall
-```
-On Windows PowerShell, use `npx.cmd` in place of `npx`. This is a Herdr **Desktop** mod, not a TUI plugin. Herdr Desktop 0.1.20 has no built-in mod installer, so this installer is the way in.
 
 ## Using it
 The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**, **Secrets**, **MCP**, **Skills** and **Settings & diagnostics**.
