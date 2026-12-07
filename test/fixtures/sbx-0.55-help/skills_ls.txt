@@ -1,0 +1,27 @@
+EXPERIMENTAL: this command may change or be removed in future releases.
+
+Description:
+  List skills available to agents in Docker Sandboxes.
+
+Usage:
+  sbx skills ls [flags]
+
+Aliases:
+  ls, list
+
+Examples:
+  sbx skills ls
+
+  # Machine-readable output
+  sbx skills ls --format json
+
+Flags:
+      --format string   Output format: table, json or yaml
+  -h, --help            help for ls
+      --json            Output in JSON format
+  -q, --quiet           Only display skill names
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

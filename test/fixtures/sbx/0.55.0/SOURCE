@@ -1,0 +1,1 @@
+sbx 0.55.0 captures from Docker Sandboxes v0.55.0 (4e3a1998) on Linux arm64, 2026-12-05, without KVM (no running sandbox could exist). Home paths sanitized to /home/user; the sandbox renamed example-box. diagnose_json.json keeps only the documented check fields.

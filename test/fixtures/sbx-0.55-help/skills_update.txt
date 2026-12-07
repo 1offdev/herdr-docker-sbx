@@ -1,0 +1,30 @@
+EXPERIMENTAL: this command may change or be removed in future releases.
+
+Description:
+  Download the latest versions of skills installed with 'sbx skills add'.
+  An updated skill is replaced completely, including any local changes to it.
+
+  With no names, every skill added from a repository is updated. Specify one or
+  more names to update only those skills. Skills installed with 'sbx skills
+  import' must be added from a repository before they can be updated.
+
+Usage:
+  sbx skills update [SKILL...] [flags]
+
+Aliases:
+  update, upgrade
+
+Examples:
+  # Update every skill added from a repository
+  sbx skills update
+
+  # Update one skill
+  sbx skills update my-skill
+
+Flags:
+  -h, --help   help for update
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

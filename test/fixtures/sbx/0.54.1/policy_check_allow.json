@@ -1,0 +1,13 @@
+{
+  "action": "net:connect:tcp",
+  "allowed": true,
+  "context": "global",
+  "governance": {
+    "active": false
+  },
+  "resource_type": "net:domain",
+  "resource_value": "sbxc-test.invalid:443",
+  "rule": "6484dc18-d3c5-4d1d-b1c5-902576bc3186",
+  "target": "sbxc-test.invalid:443",
+  "type": "network"
+}

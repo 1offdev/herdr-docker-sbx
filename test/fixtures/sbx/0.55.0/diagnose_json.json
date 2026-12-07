@@ -1,0 +1,171 @@
+{
+ "version": "1.1",
+ "checks": [
+  {
+   "id": "cli-binary",
+   "name": "CLI binary",
+   "status": "pass",
+   "message": "found",
+   "detail": "/usr/bin/sbx",
+   "hint": ""
+  },
+  {
+   "id": "binary-version",
+   "name": "Binary version",
+   "status": "pass",
+   "message": "v0.55.0",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "host-processes",
+   "name": "Host processes",
+   "status": "pass",
+   "message": "2 sbx, 0 containerd-shim-nerdbox-v1",
+   "detail": "sbx PID 30600: /usr/bin/sbx\nsbx PID 31316: /usr/bin/sbx",
+   "hint": ""
+  },
+  {
+   "id": "daemon",
+   "name": "Daemon",
+   "status": "pass",
+   "message": "healthy",
+   "detail": "version v0.55.0",
+   "hint": ""
+  },
+  {
+   "id": "daemon-diagnostics",
+   "name": "Daemon diagnostics",
+   "status": "pass",
+   "message": "collected (62857 bytes)",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "virtualization",
+   "name": "Virtualization",
+   "status": "fail",
+   "message": "no hypervisor present",
+   "detail": "/dev/kvm does not exist",
+   "hint": "No hypervisor is available to this machine. Either the platform's virtualization feature is not enabled, or the machine is itself a virtual machine or VDI desktop whose host does not expose virtualization extensions (nested virtualization)."
+  },
+  {
+   "id": "mkfs-erofs",
+   "name": "mkfs.erofs",
+   "status": "pass",
+   "message": "found",
+   "detail": "/usr/libexec/mkfs.erofs, default block size 4096 bytes, guest kernel page size 4096 bytes",
+   "hint": ""
+  },
+  {
+   "id": "mkfs-ext4",
+   "name": "mkfs.ext4",
+   "status": "pass",
+   "message": "found",
+   "detail": "/usr/libexec/mkfs.ext4, mke2fs 1.47.4 (6-Mar-2025)",
+   "hint": ""
+  },
+  {
+   "id": "storage-directories",
+   "name": "Storage directories",
+   "status": "pass",
+   "message": "all 1 paths present",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "directory-permissions",
+   "name": "Directory permissions",
+   "status": "pass",
+   "message": "all writable",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "disk-space",
+   "name": "Disk space",
+   "status": "warn",
+   "message": "6.201GiB free",
+   "detail": "6.201GiB free of 71.12GiB on the state directory's volume",
+   "hint": "Low on space: a new agent template needs a few GiB, and running sandboxes grow into what is left. Remove stopped sandboxes with: sbx prune"
+  },
+  {
+   "id": "zfs-offset-sync",
+   "name": "ZFS offset sync",
+   "status": "skip",
+   "message": "state directory is not on ZFS",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "ecryptfs",
+   "name": "eCryptfs",
+   "status": "skip",
+   "message": "state directory is not on eCryptfs",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "version-match",
+   "name": "Version match",
+   "status": "pass",
+   "message": "v0.55.0 4e3a1998da25c1634f14e4c6ddc6ccefc9904449 (build 46441190749.1)",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "socket",
+   "name": "Socket",
+   "status": "pass",
+   "message": "responsive",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "ssh-client-config",
+   "name": "SSH client config",
+   "status": "pass",
+   "message": "not configured",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "claude-desktop-ssh-shell",
+   "name": "Claude Desktop SSH shell",
+   "status": "skip",
+   "message": "only required on Windows",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "authentication",
+   "name": "Authentication",
+   "status": "pass",
+   "message": "authenticated",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "global-network-policy",
+   "name": "Global network policy",
+   "status": "pass",
+   "message": "initialized (balanced)",
+   "detail": "",
+   "hint": ""
+  },
+  {
+   "id": "tls-trust-store",
+   "name": "TLS trust store",
+   "status": "skip",
+   "message": "no system verifier to override on linux",
+   "detail": "",
+   "hint": ""
+  }
+ ],
+ "summary": {
+  "pass": 14,
+  "warn": 1,
+  "fail": 1,
+  "skip": 4
+ }
+}

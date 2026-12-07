@@ -1,0 +1,18 @@
+# Security
+
+## Model
+- **Your computer is trusted; sandboxes are not.** Herdr Desktop, this mod, `hc` and `sbx` run as you. Agents run inside Docker's microVMs, and their output, files and terminal titles are treated as data. Docker's microVM is the isolation boundary; Herdr is not an additional one.
+- **Herdr mods are trusted code.** Like every Herdr mod, this one can run commands on your computer. Read the code before installing it.
+- Registering a sandbox as a Herdr machine opens a two-way connection between your Herdr Core and the sandbox's. Your computer controls the sandbox, not the other way round. The panel warns when a sandbox terminal was started from a terminal on your computer with `hc run --on`.
+
+## What the mod guarantees
+- **Commands are argument lists** built from validated inputs (sandbox names, ports, addresses, paths). No shell strings are built from your data or a sandbox's output.
+- **Secrets never pass through the mod.** Values are typed into sbx's own prompt in a terminal. Names, hosts and placeholders are the only secret data shown. Diagnostics redact tokens, keys, `Authorization` headers, private keys and home paths, and never include environment values. The mod never reads credential files.
+- **Destructive or exposing steps ask first:** deleting a sandbox, stopping, forgetting a machine, `sbx setup ssh`, installing Herdr Core in a sandbox, adding a network allow rule, publishing a port on anything but 127.0.0.1, mounting a protected folder, updating an agent, and editing a layout.
+- **No privilege escalation.** No sudo or administrator rights. The installer writes only under the Herdr app home.
+- **No new access by default.** The mod never adds network rules, wildcards, mounts, SSH agent forwarding or socket forwarding on its own. "Always ignore" only hides requests in the panel; Docker's rules and queue are unchanged.
+- **Network use:** `sbx` and `hc` reach the network. The mod itself only fetches Docker Hub's public tag list when you press "Check for updates" in Agents, and Herdr Core releases on Windows when you install Core in a sandbox.
+- **Uninstall** never deletes sandboxes, machines, workspaces, credentials, agent histories or anything sbx stores.
+
+## Reporting a vulnerability
+Please use GitHub's private vulnerability reporting on this repository ("Security" → "Report a vulnerability") rather than a public issue.

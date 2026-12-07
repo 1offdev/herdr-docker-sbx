@@ -1,0 +1,1 @@
+hc 0.1.23 captures, 2026-12-05: two scratch cores (HC_SESSION=hds-test-*) where one adds the other with --via (a simulated sandbox). Paths sanitized to /opt/hds-test; host renamed sandbox-vm.

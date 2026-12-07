@@ -1,0 +1,27 @@
+EXPERIMENTAL: this command may change or be removed in future releases.
+
+Description:
+  Configure your SSH client for the sandboxd SSH endpoint.
+
+  This is a provisioning helper, not a connect command — sandboxd exposes SSH as
+  an API. Run "sbx setup ssh" once, then connect with your normal ssh client:
+
+    ssh <sandbox-name>.sbx
+
+  Named app instances use an app-scoped suffix:
+
+    ssh <sandbox-name>.sbx-<app>
+
+  The sandbox name is the hostname; a generated wildcard Host config is included
+  from ~/.ssh/config (no per-sandbox entries) and routes through sandboxd.
+
+Usage:
+  sbx ssh COMMAND
+
+Flags:
+  -h, --help   help for ssh
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

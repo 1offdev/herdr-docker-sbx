@@ -1,0 +1,23 @@
+Description:
+  Show a unique MCP registration. Shared names require selecting the owning sandbox.
+
+Usage:
+  sbx mcp inspect NAME [flags]
+
+Examples:
+  sbx mcp inspect notion
+  sbx mcp inspect notion --sandbox my-sbx
+
+  # Machine-readable output for scripting
+  sbx mcp inspect notion --json
+
+Flags:
+      --format string    Output format: table, json or yaml
+  -h, --help             help for inspect
+      --json             Output in JSON format
+      --sandbox string   Owning sandbox
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

@@ -1,0 +1,5 @@
+user user
+hostname example-box.sbx
+port 22
+forwardagent no
+proxycommand none

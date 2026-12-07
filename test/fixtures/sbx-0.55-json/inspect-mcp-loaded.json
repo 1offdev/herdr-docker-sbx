@@ -1,0 +1,44 @@
+{
+  "id": "1d3e2b50-153d-4c24-b563-a181eb19d703",
+  "created_at": "2026-12-05T23:50:16Z",
+  "name": "hds-test-a",
+  "agent": "shell",
+  "kits": [
+    "docker.io/sbx/shell@sha256:bb486f6e1e1b382d1b9c9a2175fed4df5c391c0d81695528a43e9a4ed7309f94"
+  ],
+  "state": "running",
+  "created_version": "v0.55.0",
+  "uptime": "21m",
+  "image": "sandbox-kit-assembled:66872f3ba4a75f72",
+  "image_digest": "sha256:bb486f6e1e1b382d1b9c9a2175fed4df5c391c0d81695528a43e9a4ed7309f94",
+  "cpus": 2,
+  "memory": "2g",
+  "workspace": "/home/user/work/ws a",
+  "network": "hds-test-a",
+  "network_policy": {
+    "scope": "sandbox"
+  },
+  "proxy": "172.17.0.2:3128",
+  "detached": true,
+  "mcp_gateway": true,
+  "mcp_mode": "dynamic",
+  "mcp_servers": [
+    "hds-test-echo"
+  ],
+  "runtime_mounts": [],
+  "ports": [
+    "127.0.0.1:8080->8080/tcp"
+  ],
+  "sessions": 0,
+  "daemon_version": "v0.55.0",
+  "daemon_uptime": "22m",
+  "host_mounts": [
+    {
+      "container_target": "/home/user/work/ws a",
+      "host_path": "/home/user/work/ws a",
+      "read_only": false
+    }
+  ],
+  "working_dir": "",
+  "effective_working_dir": "/home/user/work/ws a"
+}

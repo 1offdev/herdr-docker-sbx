@@ -1,0 +1,74 @@
+Description:
+  Remove a network rule by rule ID, resource, or both.
+
+  --id takes the RULE_ID value shown by "sbx policy ls --wide" and
+  "sbx policy inspect" — the rule's identifier, not its name. Passing a rule
+  name fails with an error that names the actual rule ID and, for removable
+  rules, the exact corrected command.
+
+  The rule is removed from the global policy by default. Use --sandbox to
+  remove from policy "local" scoped to a single sandbox instead.
+
+  Use "sbx policy ls --wide" to see active rule IDs and resources, or
+  "sbx policy ls --json" for the filtered rules; network values are printed in
+  the form the CLI accepts back.
+
+  Use --method to specify HTTP methods for a rule. It accepts comma-separated HTTP
+  methods or ANY; --path defaults to /**. Repeat --query name=value to require
+  query parameters.
+
+  HTTP paths, query parameter names, and query values match without regard to
+  ASCII letter case. For example, /API/** matches /api/items, and Tag=PROD
+  matches tag=prod.
+
+  With --cloud:
+  Remove a cloud network rule by pattern.
+
+  Cloud rules have no IDs: --resource removes the pattern from both the allow
+  and deny lists, and the output names each list it was removed from. The rule
+  leaves the account policy by default; use --sandbox to scope the removal to one
+  sandbox. Add --method with the rule's --path and --query to remove an HTTP rule
+  from one sandbox instead. Use "sbx --cloud policy ls" to see the current rules.
+
+Usage:
+  sbx policy rm network [--sandbox SANDBOX] [flags]
+
+Examples:
+  # List rules to find the ID or resource to remove
+  sbx policy ls --wide
+
+  # Remove a global rule by resource
+  sbx policy rm network --resource api.example.com
+
+  # Remove a global rule by ID
+  sbx policy rm network --id 2d3c1f0e-4a73-4e05-bc9d-f2f9a4b50d67
+
+  # Remove a sandbox-scoped rule by resource
+  sbx policy rm network --sandbox my-sandbox --resource api.example.com
+
+  # Remove an HTTP rule by resource, method, and path
+  sbx policy rm network --resource api.example.com --method GET --path '/v1/**'
+
+  # Remove a cloud rule by pattern, from the allow or deny list it is in
+  sbx --cloud policy rm network --resource api.example.com
+
+  # Remove a pattern from one cloud sandbox's rules
+  sbx --cloud policy rm network --sandbox my-sandbox --resource api.example.com
+
+  # Remove an HTTP rule from one cloud sandbox
+  sbx --cloud policy rm network --sandbox my-sandbox --resource api.example.com --method GET --path '/v1/**'
+
+Flags:
+  -f, --force               Skip confirmation prompts
+  -h, --help                help for network
+      --id string           Remove by rule ID
+      --method strings      Restrict the rule to these HTTP methods (comma-separated); use ANY to match all methods
+      --path string         Restrict the rule to this HTTP path glob (e.g. /repos/**); defaults to /**
+      --query stringArray   Require an HTTP query parameter (name=value pattern); repeatable
+      --resource string     Remove by resource value(s), comma-separated
+      --sandbox string      Scope the removal to a specific sandbox (default: global policy)
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

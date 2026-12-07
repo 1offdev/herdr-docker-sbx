@@ -1,0 +1,41 @@
+Description:
+  List tagged template images stored in the sandbox runtime's image store.
+
+  With --cloud:
+  List cloud sandbox templates.
+
+Usage:
+  sbx template ls [flags]
+
+Aliases:
+  ls, list
+
+Examples:
+  # List tagged template images
+  sbx template ls
+
+  # Include digest-only and untagged images with their digests and full IDs
+  sbx template ls --all --digests --no-trunc
+
+  # Output in JSON format
+  sbx template ls --json
+
+  # Cloud: list templates
+  sbx --cloud template ls
+
+  # Cloud: output in JSON format
+  sbx --cloud template ls --json
+
+Flags:
+  -a, --all             Include digest-only and untagged images
+      --digests         Show image digests
+      --format string   Output format: table, json or yaml
+  -h, --help            help for ls
+      --json            Output in JSON format
+      --no-trunc        Show full image IDs
+  -q, --quiet           Only display template names
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

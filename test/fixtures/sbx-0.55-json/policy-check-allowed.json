@@ -1,0 +1,13 @@
+{
+  "action": "net:connect:tcp",
+  "allowed": true,
+  "context": "global",
+  "governance": {
+    "active": false
+  },
+  "resource_type": "net:domain",
+  "resource_value": "hds-test-allow.invalid:443",
+  "rule": "a65d04a5-2721-4f68-99bb-6d8ed7091f66",
+  "target": "hds-test-allow.invalid:443",
+  "type": "network"
+}

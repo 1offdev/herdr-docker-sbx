@@ -1,0 +1,16 @@
+{
+  "action": "net:connect:tcp",
+  "allowed": false,
+  "context": "sandbox:hds-test-a",
+  "deny_kind": "explicit",
+  "governance": {
+    "active": false
+  },
+  "origin": "local",
+  "reason": "Denied by local rule",
+  "resource_type": "net:domain",
+  "resource_value": "x.hds-blocked.invalid:443",
+  "rule": "local:ff02c86c-88f9-4278-b35c-da1a9d40dc7a",
+  "target": "x.hds-blocked.invalid:443",
+  "type": "network"
+}

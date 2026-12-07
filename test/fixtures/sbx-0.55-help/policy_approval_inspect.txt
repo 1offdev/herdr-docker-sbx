@@ -1,0 +1,21 @@
+Description:
+  Show the request and available option IDs for a pending approval.
+
+  Get APPROVAL-ID from "sbx policy approval ls". Only pending approvals
+  can be inspected.
+
+Usage:
+  sbx policy approval inspect APPROVAL-ID [flags]
+
+Examples:
+  sbx policy approval inspect APPROVAL-ID
+
+Flags:
+      --format string   Output format: table, json or yaml
+  -h, --help            help for inspect
+      --json            Output in JSON format
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

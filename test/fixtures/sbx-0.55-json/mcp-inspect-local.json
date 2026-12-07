@@ -1,0 +1,1 @@
+{ "name": "hds-test-echo", "type": "local", "command": ["/bin/true"], "requires_oauth": false, "resolved_command": "/bin/true" }

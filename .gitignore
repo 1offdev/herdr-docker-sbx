@@ -1,0 +1,7 @@
+.DS_Store
+/dist/
+/node_modules/
+/mods/docker-sbx/.installed-files.json
+/mods/docker-sbx/**/herdr.d.ts
+/mods/docker-sbx/**/gpui-kit.d.ts
+/mods/docker-sbx/**/jsconfig.json

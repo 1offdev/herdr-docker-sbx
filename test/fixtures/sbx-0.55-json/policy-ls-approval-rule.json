@@ -1,0 +1,27 @@
+{
+  "rules": [
+    {
+      "id": "7a0e6e52-0307-4aae-9c8f-d5ced843332f",
+      "name": "approval:7a0e6e52-0307-4aae-9c8f-d5ced843332f",
+      "policy_id": "35920fde-ad84-5f04-acc0-30c40bcc6fef",
+      "scope": "sandbox:hds-test-a",
+      "applies_to": "sandbox:hds-test-a",
+      "resource_type": "network",
+      "decision": "allow",
+      "resources": [
+        "example.com:443"
+      ],
+      "origin": "scoped",
+      "layer": "local",
+      "status": "active",
+      "editable": true,
+      "sandbox_id": "hds-test-a",
+      "provenance": {
+        "created_via": "approval"
+      },
+      "actions": [
+        "net:connect:tcp"
+      ]
+    }
+  ]
+}

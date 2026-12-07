@@ -1,0 +1,35 @@
+EXPERIMENTAL: this command may change or be removed in future releases.
+
+Description:
+  Install skills from a Git repository for use in Docker Sandboxes. The
+  repository must contain one or more valid SKILL.md files.
+
+  All discovered skills are installed when --skill is omitted. Use --skill one
+  or more times, or pass a comma-separated list, to install only named skills.
+  Replacing an installed skill requires confirmation; use --force to skip
+  prompts.
+
+  The repository can be specified as a Git URL or as GitHub owner/repository
+  shorthand. Skills installed with this command can later be refreshed with
+  'sbx skills update'.
+
+Usage:
+  sbx skills add REPOSITORY [flags]
+
+Aliases:
+  add, a
+
+Examples:
+  sbx skills add https://github.com/anthropics/skills --skill frontend-design
+  sbx skills add anthropics/skills --skill frontend-design --skill pdf
+  sbx skills add https://github.com/anthropics/skills --force
+
+Flags:
+  -f, --force               Overwrite existing skills without prompting
+  -h, --help                help for add
+  -s, --skill stringArray   Add only the named skill (repeatable or comma-separated)
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

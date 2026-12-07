@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "skills": {
+    "hds-test-other": {
+      "repository": "git://127.0.0.1/skills-repo",
+      "commit": "3e4e0c639f7ab9107e1761a09536b487bca285f3"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "herdr-docker-sbx",
+  "version": "0.4.0",
+  "license": "0BSD",
+  "private": true,
+  "description": "Docker Sandboxes as a first-class part of Herdr Desktop: discovery, Herdr registration and coordinated lifecycle.",
+  "type": "module",
+  "bin": {
+    "herdr-docker-sbx": "./install.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": [
+    "install.mjs",
+    "mods/docker-sbx/",
+    "RECIPE.md",
+    "LICENSE",
+    "preview.png"
+  ]
+}

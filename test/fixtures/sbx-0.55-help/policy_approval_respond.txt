@@ -1,0 +1,24 @@
+Description:
+  Respond to a pending approval using one of its offered options.
+
+  Use "sbx policy approval inspect APPROVAL-ID" to review the request and
+  option IDs before responding. An approval that has already been answered
+  or is no longer pending cannot be answered again.
+
+  After granting access, retry the blocked operation.
+
+Usage:
+  sbx policy approval respond APPROVAL-ID --option OPTION-ID [flags]
+
+Examples:
+  sbx policy approval inspect APPROVAL-ID
+  sbx policy approval respond APPROVAL-ID --option OPTION-ID
+
+Flags:
+  -h, --help            help for respond
+      --option string   Option ID offered by the approval
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

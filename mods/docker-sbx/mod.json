@@ -1,0 +1,8 @@
+{
+  "title": "Docker Sandboxes",
+  "place": "none",
+  "overlay": { "kind": "dialog", "width": 920, "height": 0.82 },
+  "palette": [
+    { "title": "Docker Sandboxes", "command": "mod.open", "args": { "name": "docker-sbx" }, "words": "sbx sandbox docker machines lifecycle stop start register" }
+  ]
+}

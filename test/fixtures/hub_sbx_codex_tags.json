@@ -1,0 +1,45 @@
+{
+ "count": 11,
+ "results": [
+  {
+   "name": "latest",
+   "digest": "sha256:1021dd3b72b2cb7546ccf7e2cd205c875fe29b4f15ae819fdb46febcd64427ea",
+   "last_updated": "2026-12-05T19:43:25.151595Z"
+  },
+  {
+   "name": "0.174.0",
+   "digest": "sha256:1021dd3b72b2cb7546ccf7e2cd205c875fe29b4f15ae819fdb46febcd64427ea",
+   "last_updated": "2026-12-05T19:43:10.577665Z"
+  },
+  {
+   "name": "0.173.0",
+   "digest": "sha256:afa7d47fed8eaa50f37bd210a4c28d35b7548b630f8aa0c351d65abb539dd941",
+   "last_updated": "2026-12-04T03:07:41.717766Z"
+  },
+  {
+   "name": "0.172.0",
+   "digest": "sha256:30e974de3a1600bbaca84d529039f1b518aad4a79afa8dc00ac6c48460f9af75",
+   "last_updated": "2026-12-02T03:22:44.228478Z"
+  },
+  {
+   "name": "0.171.0",
+   "digest": "sha256:7d76aa70963e3632679c8213397eefb2e37420e089d1909d626c149c63452e0b",
+   "last_updated": "2026-11-23T21:14:47.304283Z"
+  },
+  {
+   "name": "0.170.0",
+   "digest": "sha256:99bd0b29b16485b2fe1c600e7046731c071711df1afc84d642a14b7d4028e08a",
+   "last_updated": "2026-11-20T02:18:13.59492Z"
+  },
+  {
+   "name": "0.169.0",
+   "digest": "sha256:991658f7935949f39bcb0b69b8c4f21c21dc4ea42c2fdf0fa09442ed1dd8cf56",
+   "last_updated": "2026-11-17T22:16:45.207351Z"
+  },
+  {
+   "name": "0.167.2",
+   "digest": "sha256:38cc8abcf963381681e35d9c59e061301af5e60aaf71b8125dca1c00c14ef04b",
+   "last_updated": "2026-11-13T22:54:34.443227Z"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+Skills directory found at /home/user/.agents/skills:
+Would import skill "user-skill-1"
+Would import skill "user-skill-2"
+Would import skill "user-skill-3"
+Would import skill "user-skill-4"
+Would import skill "user-skill-5"
+Would import skill "user-skill-6"
+Would import skill "user-skill-7"
+Would import skill "user-skill-8"
+Would import skill "user-skill-9"
+Would import skill "user-skill-10"
+Would import skill "user-skill-11"
+Would import skill "user-skill-12"
+Would import skill "user-skill-13"
+Would import skill "user-skill-14"
+Would import skill "user-skill-15"
+Would import skill "user-skill-16"
+Would import skill "user-skill-17"
+Would import skill "user-skill-18"
+Would import skill "user-skill-19"
+Would import skill "user-skill-20"
+Would import skill "user-skill-21"
+warning: skipping ".trash": dot-prefixed names are never delivered to sandboxes
+warning: skipping skill "user-skill-1" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-2" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-3" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-4" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-5" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-6" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-7" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-8" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-9" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-10" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-11" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-12" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-13" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-14" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-15" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-16" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-17" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-18" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-19" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-20" from /home/user/.claude/skills: already imported from an earlier source
+warning: skipping skill "user-skill-21" from /home/user/.claude/skills: already imported from an earlier source
+Skills directory found at /home/user/.claude/skills:
+Would import skill "user-skill-22"
+No skills directory found at /home/user/.config/opencode/skills; nothing to import
+No skills directory found at /home/user/.copilot/skills; nothing to import
+No skills directory found at /home/user/.cursor/skills; nothing to import
+No skills directory found at /home/user/.factory/skills; nothing to import
+Dry run: 22 skills would be imported into /home/user/.local/state/sandboxes/sandboxes/agent-skills

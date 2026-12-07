@@ -1,0 +1,19 @@
+[
+  {
+    "created_at": "2026-12-05T23:51:40.487265741Z",
+    "detail": "Protocol: TCP\nResource type: domain\nno matching allow rule (default deny)",
+    "id": "network:fjEZt_gpEvnJ1iU7J_nDzcHGfzWe8CEx7e43PdT1CNU",
+    "options": [
+      {
+        "id": "allow",
+        "label": "Allow"
+      },
+      {
+        "id": "dismiss",
+        "label": "Dismiss"
+      }
+    ],
+    "sandbox_name": "hds-test-a",
+    "title": "example.com:443"
+  }
+]

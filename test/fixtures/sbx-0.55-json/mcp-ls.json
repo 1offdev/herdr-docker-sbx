@@ -1,0 +1,9 @@
+[
+  {
+    "name": "hds-test-echo",
+    "transport": "local stdio",
+    "status": "ready",
+    "type": "local",
+    "gateway": { "name": "LOCAL", "local": true, "operator": "managed by you", "decision": "local", "signed_in_as": "<docker-account>" }
+  }
+]

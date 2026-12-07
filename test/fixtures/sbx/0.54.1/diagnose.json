@@ -1,0 +1,171 @@
+{
+  "version": "1.1",
+  "checks": [
+    {
+      "id": "cli-binary",
+      "name": "CLI binary",
+      "status": "pass",
+      "message": "found",
+      "detail": "/opt/homebrew/Caskroom/sbx/0.54.1/Sbx.app/Contents/MacOS/sbx",
+      "hint": ""
+    },
+    {
+      "id": "binary-version",
+      "name": "Binary version",
+      "status": "pass",
+      "message": "v0.54.1",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "host-processes",
+      "name": "Host processes",
+      "status": "warn",
+      "message": "2 sbx, 0 containerd-shim-nerdbox-v1 (counts may be incomplete)",
+      "detail": "sbx PID 4716: /opt/homebrew/Caskroom/sbx/0.54.1/Sbx.app/Contents/MacOS/sbx\nsbx PID 5148: /opt/homebrew/Caskroom/sbx/0.54.1/Sbx.app/Contents/MacOS/sbx\n1 host process could not be identified",
+      "hint": ""
+    },
+    {
+      "id": "daemon",
+      "name": "Daemon",
+      "status": "pass",
+      "message": "healthy",
+      "detail": "version v0.54.1",
+      "hint": ""
+    },
+    {
+      "id": "daemon-diagnostics",
+      "name": "Daemon diagnostics",
+      "status": "pass",
+      "message": "collected (53028 bytes)",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "virtualization",
+      "name": "Virtualization",
+      "status": "fail",
+      "message": "no hypervisor present",
+      "detail": "kern.hv_support is 0",
+      "hint": "No hypervisor is available to this machine. Either the platform's virtualization feature is not enabled, or the machine is itself a virtual machine or VDI desktop whose host does not expose virtualization extensions (nested virtualization)."
+    },
+    {
+      "id": "mkfs-erofs",
+      "name": "mkfs.erofs",
+      "status": "pass",
+      "message": "found",
+      "detail": "/opt/homebrew/Caskroom/sbx/0.54.1/Sbx.app/Contents/libexec/mkfs.erofs, default block size 4096 bytes, guest kernel page size 16384 bytes",
+      "hint": ""
+    },
+    {
+      "id": "mkfs-ext4",
+      "name": "mkfs.ext4",
+      "status": "pass",
+      "message": "found",
+      "detail": "/opt/homebrew/Caskroom/sbx/0.54.1/Sbx.app/Contents/libexec/mkfs.ext4, mke2fs 1.47.4 (6-Mar-2025)",
+      "hint": ""
+    },
+    {
+      "id": "storage-directories",
+      "name": "Storage directories",
+      "status": "pass",
+      "message": "all 1 paths present",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "directory-permissions",
+      "name": "Directory permissions",
+      "status": "pass",
+      "message": "all writable",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "disk-space",
+      "name": "Disk space",
+      "status": "pass",
+      "message": "52.2GiB free",
+      "detail": "52.2GiB free of 129.9GiB on the state directory's volume",
+      "hint": ""
+    },
+    {
+      "id": "zfs-offset-sync",
+      "name": "ZFS offset sync",
+      "status": "skip",
+      "message": "state directory is not on ZFS",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "ecryptfs",
+      "name": "eCryptfs",
+      "status": "skip",
+      "message": "state directory is not on eCryptfs",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "version-match",
+      "name": "Version match",
+      "status": "pass",
+      "message": "v0.54.1",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "socket",
+      "name": "Socket",
+      "status": "pass",
+      "message": "responsive",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "ssh-client-config",
+      "name": "SSH client config",
+      "status": "pass",
+      "message": "not configured",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "claude-desktop-ssh-shell",
+      "name": "Claude Desktop SSH shell",
+      "status": "skip",
+      "message": "only required on Windows",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "authentication",
+      "name": "Authentication",
+      "status": "pass",
+      "message": "authenticated",
+      "detail": "",
+      "hint": ""
+    },
+    {
+      "id": "global-network-policy",
+      "name": "Global network policy",
+      "status": "fail",
+      "message": "not initialized",
+      "detail": "",
+      "hint": "Run: sbx policy init <allow-all|balanced|deny-all>"
+    },
+    {
+      "id": "tls-trust-store",
+      "name": "TLS trust store",
+      "status": "pass",
+      "message": "not overridden in this shell",
+      "detail": "A daemon started from another shell logs a warning at startup if its environment overrides it",
+      "hint": ""
+    }
+  ],
+  "summary": {
+    "pass": 14,
+    "warn": 1,
+    "fail": 2,
+    "skip": 3
+  }
+}

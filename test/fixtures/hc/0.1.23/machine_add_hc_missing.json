@@ -1,0 +1,1 @@
+{"error":{"hint":"in a terminal, `hc machine add --via '/opt/hds-test/via-nohc.sh' --name <name>` offers to copy this hc there","kind":"hc_missing","message":"hc is not installed on /opt/hds-test/via-nohc.sh"}}

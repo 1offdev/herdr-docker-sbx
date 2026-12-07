@@ -1,0 +1,36 @@
+EXPERIMENTAL: this command may change or be removed in future releases.
+
+Description:
+  Import skills installed for supported coding agents on this machine.
+  Directories are checked in order:
+
+  1. ~/.agents/skills
+  2. ~/.claude/skills
+  3. ~/.config/opencode/skills
+  4. ~/.copilot/skills
+  5. ~/.cursor/skills
+  6. ~/.factory/skills
+
+  The first copy of each skill is used. Importing replaces an existing skill
+  completely, including removing obsolete files; --force skips confirmation.
+  Top-level directory symlinks are followed; symlinks within skills are skipped.
+
+Usage:
+  sbx skills import [flags]
+
+Examples:
+  sbx skills import
+
+  # Preview without changing anything
+  sbx skills import --dry-run
+
+Flags:
+      --dry-run   Preview which skills would be imported without copying anything
+  -f, --force     Overwrite existing skills without prompting
+  -h, --help      help for import
+  -v, --verbose   Also list the checked directories that do not exist
+
+Global Flags:
+      --cloud      Dispatch to Docker Cloud Sandboxes API instead of local sandboxd (supported by a growing set of verbs — run 'sbx --cloud --help' for the current list)
+  -D, --debug      Enable debug logging
+      --no-input   Never prompt; commands that need an answer fail with the command to run instead

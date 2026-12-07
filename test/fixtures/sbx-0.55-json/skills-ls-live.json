@@ -1,0 +1,6 @@
+{
+  "store": "/home/user/.local/state/sandboxes/sandboxes/agent-skills",
+  "skills": [
+    "hds-test-other"
+  ]
+}

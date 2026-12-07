@@ -1,0 +1,28 @@
+{
+  "containers": [],
+  "images": [],
+  "summaries": [
+    {
+      "active": 0,
+      "reclaimable": 0,
+      "size": 0,
+      "total_count": 0,
+      "type": "Images"
+    },
+    {
+      "active": 0,
+      "reclaimable": 0,
+      "size": 0,
+      "total_count": 0,
+      "type": "Containers"
+    },
+    {
+      "active": 0,
+      "reclaimable": 0,
+      "size": 0,
+      "total_count": 0,
+      "type": "Local Volumes"
+    }
+  ],
+  "volumes": []
+}

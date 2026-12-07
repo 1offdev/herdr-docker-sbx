@@ -1,0 +1,1 @@
+{"error":{"hint":"check that `ssh unknown-host.invalid` logs in without a password prompt (keys or an agent)","kind":"unreachable","message":"cannot reach unknown-host.invalid: ssh: Could not resolve hostname unknown-host.invalid: Name or service not known"}}
