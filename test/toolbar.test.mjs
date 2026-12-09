@@ -41,7 +41,8 @@ test("badge and tooltip", () => {
   assert.equal(T.buttonBadge(0), null);
   assert.equal(T.buttonBadge(undefined), null);
   assert.equal(T.buttonBadge(3), "3");
-  assert.equal(T.buttonBadge(12), "9+");
+  assert.equal(T.buttonBadge(12), "12");
+  assert.equal(T.buttonBadge(140), "140");
   assert.equal(T.buttonTooltip(0), "Docker Sandboxes");
   assert.equal(T.buttonTooltip(1), "Docker Sandboxes: 1 network approval waiting");
 });

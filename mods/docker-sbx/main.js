@@ -8,9 +8,10 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import {
-  agents, appHome, checking, closeOverlay, exec, hc, home, knownAgents, nextCommand, notify, openOverlay, props, readTextFile, run, spaces,
+  agents, appHome, checking, closeOverlay, exec, hc, home, knownAgents, nextCommand, notify, openOverlay, props, readTextFile, run, setShared, shared, spaces,
   terminals, theme, updates, window,
 } from "herdr";
+import { OPEN_NETWORK_KEY } from "./lib/attention.js";
 import { agentLaunch, findAgent, findSpace } from "./lib/agents.js";
 import { assessProbe, compactProbe, ENV_STATE_LABEL, parseProbe, probeArgv, summarizeProbe } from "./lib/authprobe.js";
 import { detectCapabilities } from "./lib/caps.js";
@@ -83,8 +84,12 @@ export default class DockerSandboxes extends View {
     this.filter = "all";
     this.sort = "name";
     this.section = pendingSecret() ? "secrets" : "sandboxes";  // see SECTIONS; back to Secrets while a secret is being stored
+    const fromAlert = !pendingSecret() && shared(OPEN_NETWORK_KEY) === true; // a network alert was clicked
+    if (shared(OPEN_NETWORK_KEY)) setShared(OPEN_NETWORK_KEY, null);
     // Sections keep InputStates, which Desktop only allows in init() or an event handler, never in render.
     this.netState?.();
+    if (fromAlert) { this.section = "network"; this.net.view = "approvals"; this.net.apView = "pending"; }
+    if (!checking()) cx.spawn(async cx => { await this.loadNetPrefs?.(cx); });  // ignore list and alerts (lib/attention.js)
     this.secState?.();
     this.mcpState?.();
     this.skState?.();

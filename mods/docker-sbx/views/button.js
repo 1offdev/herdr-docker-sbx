@@ -2,32 +2,45 @@
 // placed by the panel as a floating block in a layout the person owns (see lib/toolbar.js).
 // It opens the panel and shows how many network approvals wait. It checks sbx gently (every 30 s,
 // only while the window is shown and the button isn't hidden); the panel shares fresher counts.
+// With network alerts on (lib/attention.js), it checks every 15 s, also while hidden, and the copy
+// that first sees a new approval plays Herdr's "needs you" sound and/or posts a notification.
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, checking, exec, readTextFile, run, setShared, shared, theme, window } from "herdr";
+import { appHome, checking, exec, notify, playSound, readTextFile, run, setShared, shared, theme, window } from "herdr";
 import { parseApprovals } from "../lib/policy.js";
-import { approvalCounts, IGNORE_KEY, normalizeIgnore } from "../lib/netfilter.js";
+import { splitApprovals } from "../lib/netfilter.js";
+import { alertMessage, netPrefsPath, newApprovals, OPEN_NETWORK_KEY, parseNetPrefs, SEEN_KEY } from "../lib/attention.js";
+import { cleanForDisplay } from "../lib/redact.js";
 import { TIMEOUTS } from "../lib/platform.js";
 import { APPROVALS_KEY, buttonBadge, buttonTooltip, HIDDEN_KEY } from "../lib/toolbar.js";
 
 const BUTTON_POLL_MS = 30_000;
+const ALERT_POLL_MS = 15_000;
+
+/** The shared network preferences (ignore list, alerts); missing or unreadable → defaults. */
+export async function readNetPrefs() {
+  return parseNetPrefs(await readTextFile(netPrefsPath(appHome())).catch(() => null));
+}
 
 export class ButtonView {
   initButton(_p, cx) {
     this.part = "button";
     if (checking()) return;
-    let sbxPath = "sbx", busy = false;
+    let sbxPath = "sbx", busy = false, alertsOn = false;
     const check = async () => {
-      if (busy || shared(HIDDEN_KEY) === true || window()?.visible === false) return;
+      if (busy) return;
+      // Alerts need checks while the button is hidden or the window isn't shown; the count alone doesn't.
+      if (!alertsOn && (shared(HIDDEN_KEY) === true || window()?.visible === false)) return;
       const last = shared(APPROVALS_KEY);
-      if (last && Date.now() - (last.at ?? 0) < BUTTON_POLL_MS / 2) return; // the panel checked just now
+      const every = alertsOn ? ALERT_POLL_MS : BUTTON_POLL_MS;
+      if (last && Date.now() - (last.at ?? 0) < every / 2) return; // another copy or the panel checked just now
       busy = true;
       try {
+        // The same ignore list as the panel (lib/attention.js: a file, since storage is per props).
+        const prefs = await readNetPrefs();
+        alertsOn = prefs.alerts.chime || prefs.alerts.toast;
         const r = await exec(sbxPath, ["--no-input", "policy", "approval", "ls", "--json"], { timeout: TIMEOUTS.list });
-        // Requests on the ignore list don't count (same list as the panel: this mod's storage).
-        let ignore = [];
-        try { ignore = normalizeIgnore(JSON.parse(localStorage.getItem(IGNORE_KEY) ?? "[]")); } catch { ignore = []; }
-        if (r.code === 0) this.applyBadge(approvalCounts(parseApprovals(r.stdout), ignore).pending);
+        if (r.code === 0) this.noteApprovals(splitApprovals(parseApprovals(r.stdout), prefs.ignore).visible, prefs.alerts);
       } catch { /* sbx missing or slow: keep the last count */ }
       finally { busy = false; }
     };
@@ -38,7 +51,40 @@ export class ButtonView {
       } catch { /* default: sbx on PATH */ }
       await check();
     });
-    cx.timer.every(BUTTON_POLL_MS, () => { check(); });
+    cx.timer.every(ALERT_POLL_MS, () => { check(); });
+  }
+
+  /**
+   * Pending approvals that aren't ignored: updates the badge everywhere and, for ones not seen
+   * before, plays the sound and/or posts the notification the person turned on. Shared state
+   * records what was seen, so one copy alerts once however many copies and windows there are.
+   */
+  noteApprovals(visible, alerts = {}) {
+    this.applyBadge(visible.length);
+    const r = newApprovals(shared(SEEN_KEY), visible);
+    if (r.changed) setShared(SEEN_KEY, r.seen);
+    if (r.fresh.length) this.alertApprovals(r.fresh, visible.length, alerts);
+  }
+
+  alertApprovals(fresh, pending, alerts) {
+    const clean = fresh.map(a => ({ ...a, title: cleanForDisplay(a.title, 120), sandbox: a.sandbox ? cleanForDisplay(String(a.sandbox), 80) : null }));
+    if (alerts.chime) this.chime();
+    if (alerts.toast) {
+      const m = alertMessage(clean, pending);
+      if (m) {
+        setShared(OPEN_NETWORK_KEY, true);
+        try { notify({ ...m, level: "warning", timeout: 30_000, action: { name: "mod.open", args: { name: "docker-sbx" } } }); } catch { /* no toast */ }
+      }
+    }
+  }
+
+  /** Herdr's "needs you" sound, unless sounds are off in Herdr's Settings › Alerts. */
+  chime() {
+    (async () => {
+      let on = true;
+      try { on = JSON.parse((await readTextFile(appHome().replace(/[\\/]+$/, "") + "/settings.json")) ?? "{}")?.sounds?.enabled !== false; } catch { on = true; }
+      if (on) try { playSound("blocked"); } catch { /* no sound */ }
+    })();
   }
 
   /** Shares the pending-approval count with every copy (the button, other windows). */

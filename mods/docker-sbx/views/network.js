@@ -6,7 +6,7 @@
 // The section says so instead of implying more.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState } from "gpui-base";
-import { home } from "herdr";
+import { appHome, home, readTextFile, writeTextFile } from "herdr";
 import {
   buildRule, checkArgv, filterActivity, mergeActivity, optionMeaning, parseApprovals, parseCheck, parseLog, parsePolicy, PROXY_LABEL,
   removeRuleArgv, respondArgv, rulePreview, ruleScopeText, ruleSource,
@@ -16,6 +16,7 @@ import {
   ignorePreview, IGNORE_KEY, makeIgnore, normalizeIgnore, restoreHistory, splitApprovals, undoClear,
 } from "../lib/netfilter.js";
 import { TIMEOUTS } from "../lib/platform.js";
+import { DEFAULT_ALERTS, formatNetPrefs, netPrefsPath, parseNetPrefs } from "../lib/attention.js";
 import { cleanForDisplay, safeText } from "../lib/redact.js";
 import { button, card, checkbox, chip, field, spinner, statusLine, textInput } from "../ui.js";
 
@@ -42,7 +43,7 @@ export class NetworkView {
           ruleQuery: mk("Host, *.domain, IP or CIDR (stored rule text)"), rulePort: mk("any"), igHost: mk("telemetry.example.com or **.example.com"), igPort: mk("any"),
         },
         // The ignore list (this panel's display preference; not a Docker rule).
-        ignore: this.loadIgnore(), apView: "pending", igForm: null, igChoose: null, igUndo: null, igResult: null,
+        ignore: this.loadIgnore(), alerts: { ...DEFAULT_ALERTS }, apView: "pending", igForm: null, igChoose: null, igUndo: null, igResult: null,
         // Rule filters (display only; "Check a destination" asks sbx).
         rf: { decision: null, scope: null, protocol: null, source: null, sandbox: null },
       };
@@ -52,17 +53,56 @@ export class NetworkView {
     return this.net;
   }
 
-  // ---- ignore list (stored in this mod's storage: survives restarts and mod upgrades) ----
+  // ---- ignore list and alerts ----
+  // Kept in <appHome>/data/docker-sbx/network.json so the buttons read the same list (lib/attention.js:
+  // Herdr's storage is per props). The panel's storage keeps a copy: the list shows at once, and
+  // it is moved into the file the first time a panel opens after 0.4.1.
 
   loadIgnore() {
     try { return normalizeIgnore(JSON.parse(localStorage.getItem(IGNORE_KEY) ?? "[]")); } catch { return []; }
+  }
+
+  /** Reads the shared file; with none yet, writes one from this panel's stored list. */
+  async loadNetPrefs(cx) {
+    const n = this.netState();
+    const path = netPrefsPath(appHome());
+    const text = await readTextFile(path).catch(() => null);
+    const prefs = parseNetPrefs(text);
+    if (prefs.found) {
+      n.ignore = prefs.ignore;
+      n.alerts = prefs.alerts;
+      localStorage.setItem(IGNORE_KEY, JSON.stringify(n.ignore));
+    } else {
+      await writeTextFile(path, formatNetPrefs({ ignore: n.ignore, alerts: n.alerts }), text).catch(() => null);
+    }
+    n.prefsLoaded = true;
+    this.applyBadge?.(approvalCounts(n.approvals, n.ignore).pending);
+    cx?.notify();
+  }
+
+  /** Writes the ignore list and alert switches to the shared file (re-read first: it may have changed). */
+  async saveNetPrefs() {
+    const n = this.netState();
+    const path = netPrefsPath(appHome());
+    const cur = await readTextFile(path).catch(() => null);
+    const next = formatNetPrefs({ ignore: n.ignore, alerts: n.alerts });
+    if (cur !== next) await writeTextFile(path, next, cur);
   }
 
   saveIgnore(list, cx) {
     const n = this.netState();
     n.ignore = normalizeIgnore(list);
     localStorage.setItem(IGNORE_KEY, JSON.stringify(n.ignore));
+    this.saveNetPrefs().catch(e => { n.prefsError = cleanForDisplay(String(e?.message ?? e), 200); cx?.notify(); });
     this.applyBadge?.(approvalCounts(n.approvals, n.ignore).pending);
+    cx?.notify();
+  }
+
+  setAlerts(change, cx) {
+    const n = this.netState();
+    n.alerts = { ...n.alerts, ...change };
+    n.prefsError = null;
+    this.saveNetPrefs().catch(e => { n.prefsError = cleanForDisplay(String(e?.message ?? e), 200); cx?.notify(); });
     cx?.notify();
   }
 
@@ -191,12 +231,14 @@ export class NetworkView {
     const n = this.netState();
     n.lastApprovals = Date.now();
     if (this.caps.approvals?.available === false) return;
+    if (!n.prefsLoaded) await this.loadNetPrefs(); // the shared ignore list and alerts first
     try {
       const r = await this.sbx(["--no-input", "policy", "approval", "ls", "--json"], TIMEOUTS.list);
       if (r.code !== 0) n.approvalsError = cleanForDisplay(r.stderr || r.stdout, 300);
       else { n.approvals = parseApprovals(r.stdout); n.approvalsError = null; }
     } catch (e) { n.approvalsError = cleanForDisplay(String(e?.message ?? e), 200); }
-    this.applyBadge?.(approvalCounts(n.approvals, n.ignore).pending);
+    if (n.approvalsError) this.applyBadge?.(approvalCounts(n.approvals, n.ignore).pending);
+    else this.noteApprovals?.(splitApprovals(n.approvals, n.ignore).visible, n.alerts);
     cx.notify();
   }
 

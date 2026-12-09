@@ -124,7 +124,9 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 **Docker Sandboxes button.** Herdr Desktop has no toolbar slot for mods. Settings → Docker Sandboxes button → **Add to <layout>'s tab bar…** puts the button right next to the tabs (left on Windows and Linux, right on macOS, away from the window controls).
 - It works in a layout you own, after a confirmation with a backup, or in a duplicate of Herdr's layout.
 - **Floating instead…** keeps the older floating button.
-- The button opens the panel and shows waiting approvals, minus ignored ones.
+- The button opens the panel and shows the exact number of waiting approvals, minus ignored ones.
+
+**Network approval alerts.** Settings → Network approval alerts can play Herdr's "needs you" sound and/or show a notification when a sandbox asks for a destination that needs your approval. Both are off by default. Ignored requests never alert. Clicking the notification opens Network → Approvals. Alerts come from the button's checks (every 15 s while alerts are on) or from the open panel, so add the button to your layout if you want alerts while the panel is closed.
 - **Remove** restores the layout. "Show Docker Sandboxes shortcut" hides it everywhere without editing layouts.
 - The command palette entry and the optional keyboard shortcut stay.
 

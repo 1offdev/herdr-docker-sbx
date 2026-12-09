@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 (2026-12-09)
+**Fixed: the button's count.** The Docker Sandboxes button could show 9+ when one approval, or none, was waiting, and corrected itself when you opened Network.
+- Cause: Herdr keeps a mod's storage separately for each place the mod is shown. The buttons couldn't read the panel's **Always ignore** list, so they counted ignored requests too. Those stay in Docker's queue until dismissed.
+- The ignore list now lives in a file every copy reads (`data/docker-sbx/network.json` in Herdr's folder). Your existing list moves there the first time you open the panel after upgrading.
+- The badge shows the exact number instead of stopping at 9+.
+
+**New: network approval alerts** (Settings › Network approval alerts, both off by default).
+- **Play a sound:** Herdr's "needs you" sound when a new approval waits. Silent while Herdr's sounds are off.
+- **Show a notification:** names the destination and sandbox; click it to open the panel on Network › Approvals.
+- Only new requests alert, once each, however many windows are open. Ignored requests never alert. While alerts are on, the button checks every 15 s, even when it's hidden or the window isn't shown.
+- **Try it** plays the sound and shows an example notification.
+
 ## 0.4.0 (2026-12-07)
 First public release. Tested with Herdr Desktop 0.1.20, Herdr Core 0.1.23 and Docker Sandboxes (`sbx`) 0.55 on Linux and Windows 11 x64.
 

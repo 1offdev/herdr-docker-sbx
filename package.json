@@ -1,6 +1,6 @@
 {
   "name": "herdr-docker-sbx",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "0BSD",
   "private": true,
   "description": "Docker Sandboxes as a first-class part of Herdr Desktop: discovery, Herdr registration and coordinated lifecycle.",

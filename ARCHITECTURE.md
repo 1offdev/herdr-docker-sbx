@@ -16,13 +16,14 @@ mods/docker-sbx/
   views/*.js                    sections mixed into the panel: sandboxes, create, network, secrets,
                                 mcp, skills, settings, diagnostics, ports, agents; button (props
                                 {part: "button"} floating, {part: "toolbar"} in the tab bar)
-  lib/version.js                VERSION = "0.4.0"
+  lib/version.js                VERSION = "0.4.1"
   lib/create.js, paths.js, bulk.js, settings.js   create/duplicate/delete plans, mount checks, bulk ops (pure)
   lib/policy.js                 sbx policy: rules, log grouping, approvals, check               (pure)
   lib/secrets.js                sbx secret: list, argv (values never in argv), output cleaning  (pure)
   lib/mcp.js                    sbx mcp: list, inspect (redacted), add/load/unload/rm argv      (pure)
   lib/skills.js                 sbx skills + git preview/ls-remote argv, sources.json           (pure)
   lib/toolbar.js                the button in personal layouts: tab-bar row or floating          (pure)
+  lib/attention.js              network.json (ignore list, alerts) every copy reads; new-approval alerts (pure)
   lib/wsform.js                 New sandbox path checks (tickets, auto paths)                 (pure)
   lib/credentials.js            missing agent credentials: sbx's warning, auth_mode, advice     (pure)
   lib/netfilter.js              ignore list, rule search, activity history                    (pure)

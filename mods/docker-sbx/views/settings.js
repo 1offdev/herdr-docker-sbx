@@ -80,6 +80,7 @@ export class SettingsView {
     ]));
 
     body.child(this.renderButtonCard(t, cx));
+    body.child(this.renderAlertsCard(t, cx));
 
     body.child(card(t, "set-ui", "Panel", [
       field(t, "set-monitor", "Network activity", h_flex().gap(4).children([5, 10, 30, 60].map((n, i) =>
@@ -133,6 +134,22 @@ export class SettingsView {
       checkbox(t, "btn-show", !hidden, (on, cx) => { setShared(TB.HIDDEN_KEY, !on); this.saveSettings({ ...this.settings, showShortcut: on }, cx); }, "Show Docker Sandboxes shortcut (where a layout has it)", { a11y: "Show the Docker Sandboxes button" }),
       ...(st.result ? [statusLine(t, "btn-result", st.result.ok ? "success" : "error", st.result.text)] : []),
       div().text_size(11).text_color(t.dim).child(`Also: the command palette entry "Docker Sandboxes"${key ? ` and the keyboard shortcut ${key}` : "; a keyboard shortcut can be added with the installer's --add-shortcut"}.`),
+    ]);
+  }
+
+  // ---- network approval alerts (lib/attention.js; stored in the shared network.json) ----
+
+  renderAlertsCard(t, cx) {
+    const n = this.netState();
+    const a = n.alerts ?? {};
+    return card(t, "set-alerts", "Network approval alerts", [
+      div().text_size(11).text_color(t.dim).child("When a sandbox asks for a destination that needs your approval. Requests you chose to always ignore don't alert. Checked every 15 s while alerts are on, by the Docker Sandboxes button (where your layout has it) or this panel."),
+      checkbox(t, "alert-chime", a.chime === true, (on, cx) => this.setAlerts({ chime: on }, cx), "Play a sound", { a11y: "Play a sound when a network approval is waiting" }),
+      div().text_size(11).text_color(t.dim).child("Herdr's \"needs you\" sound (Settings › Alerts). Silent while Herdr's sounds are off."),
+      checkbox(t, "alert-toast", a.toast === true, (on, cx) => this.setAlerts({ toast: on }, cx), "Show a notification", { a11y: "Show a notification when a network approval is waiting" }),
+      div().text_size(11).text_color(t.dim).child("Names the destination and sandbox. Click it to open this panel on Network."),
+      h_flex().gap(6).child(button(t, "alert-try", "Try it", () => this.alertApprovals([{ id: "example", title: "api.example.com:443", sandbox: "example-sandbox" }], 1, { chime: true, toast: true }), { kind: "ghost", tooltip: "Plays the sound and shows an example notification" })),
+      ...(n.prefsError ? [statusLine(t, "alert-error", "error", `Couldn't save: ${n.prefsError}`)] : []),
     ]);
   }
 

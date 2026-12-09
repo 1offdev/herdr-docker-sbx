@@ -147,10 +147,10 @@ export function setPlacement(layout, key) {
 /** Layout JSON as Herdr writes it (2 spaces, final newline). */
 export const formatLayout = layout => JSON.stringify(layout, null, 2) + "\n";
 
-/** The badge on the button: pending approvals, or nothing. */
+/** The badge on the button: the exact number of pending approvals (not ignored), or nothing. */
 export function buttonBadge(count) {
   const n = Number.isInteger(count) && count > 0 ? count : 0;
-  return n ? (n > 9 ? "9+" : String(n)) : null;
+  return n ? String(n) : null;
 }
 
 /** Tooltip: names the mod and, when known, what waits. */
