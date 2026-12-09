@@ -14,9 +14,16 @@ Manage Docker Sandboxes from Herdr Desktop:
 ## Quick install
 You need Node.js 22 or later, Herdr Desktop and Docker Sandboxes (see [Requirements](#requirements)). In a terminal, as your normal user (not as administrator or root):
 
+Install or upgrade:
+
 ```sh
-npx --yes github:1offdev/herdr-docker-sbx               # install or upgrade
-npx --yes github:1offdev/herdr-docker-sbx --uninstall   # uninstall
+npx --yes github:1offdev/herdr-docker-sbx
+```
+
+Uninstall:
+
+```sh
+npx --yes github:1offdev/herdr-docker-sbx --uninstall
 ```
 
 On Windows PowerShell, use `npx.cmd` in place of `npx`. Then open Herdr's command palette (Ctrl+Shift+P, Cmd+Shift+P on macOS) and type **Docker Sandboxes**.
