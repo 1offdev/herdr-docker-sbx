@@ -16,7 +16,7 @@ mods/docker-sbx/
   views/*.js                    sections mixed into the panel: sandboxes, create, network, secrets,
                                 mcp, skills, settings, diagnostics, ports, agents; button (props
                                 {part: "button"} floating, {part: "toolbar"} in the tab bar)
-  lib/version.js                VERSION = "0.4.1"
+  lib/version.js                VERSION = "0.4.2"
   lib/create.js, paths.js, bulk.js, settings.js   create/duplicate/delete plans, mount checks, bulk ops (pure)
   lib/policy.js                 sbx policy: rules, log grouping, approvals, check               (pure)
   lib/secrets.js                sbx secret: list, argv (values never in argv), output cleaning  (pure)
