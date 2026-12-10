@@ -91,3 +91,33 @@ test("hc fixtures are sanitized", () => {
     assert.ok(!/\/tmp\/[^"\s]*\/s\/[0-9]+\/|scratchpad|\/home\/(?!user\b)[a-z]/.test(t), f);
   }
 });
+
+test("Herdr machine names from sandbox names (hc 0.1.23 accepts 1-32 of a-z 0-9 - _ ., not id-shaped)", async () => {
+  const H = await import("../mods/docker-sbx/lib/hc.js");
+  assert.equal(H.machineNameFor("my-sandbox"), "my-sandbox");
+  assert.equal(H.machineNameFor("claude-M8B-Backtester-claude"), "claude-m8b-backtester-claude");
+  assert.equal(H.machineNameFor("a.b.c"), "a.b.c");
+  const long = "claude-" + "x".repeat(50);
+  const ln = H.machineNameFor(long);
+  assert.ok(H.validHcName(ln) && ln.length <= 32 && ln.startsWith("claude-xxx"), ln);
+  assert.equal(H.machineNameFor(long), ln, "stable");
+  assert.notEqual(H.machineNameFor(long + "y"), ln, "different names, different tags");
+  const id = H.machineNameFor("t7");
+  assert.ok(H.validHcName(id) && id !== "t7", id);
+  // taken by another machine: Foo and foo are different sandboxes
+  const other = H.machineNameFor("Foo-Bar", ["foo-bar"]);
+  assert.ok(H.validHcName(other) && other !== "foo-bar" && other.startsWith("foo-bar-"), other);
+  for (const n of ["claude-M8B-Backtester-claude", long, "t7", "A1", "x.y-Z"]) assert.ok(H.validHcName(H.machineNameFor(n)), n);
+  assert.equal(H.validHcName("Upper"), false);
+  assert.equal(H.validHcName("a".repeat(33)), false);
+});
+
+test("hc machine add: valid machine name, exact sandbox in the target", async () => {
+  const H = await import("../mods/docker-sbx/lib/hc.js");
+  assert.deepEqual(H.hcArgs.add("claude-M8B-Backtester-claude"),
+    ["machine", "add", "--json", "--name", "claude-m8b-backtester-claude", "claude-M8B-Backtester-claude.sbx"]);
+  assert.deepEqual(H.hcArgs.add("s1", { machine: "s1-x", install: true }), ["machine", "add", "--json", "--name", "s1-x", "--install", "s1.sbx"]);
+  assert.throws(() => H.hcArgs.add("s1", { machine: "Bad" }));
+  const found = H.machineForSandbox([{ name: "claude-m8b-backtester-claude", target: "claude-M8B-Backtester-claude.sbx", via: false }], "claude-M8B-Backtester-claude");
+  assert.equal(found?.match, "ssh-target");
+});

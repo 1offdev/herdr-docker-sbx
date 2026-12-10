@@ -87,7 +87,7 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 
 **Sandboxes**
 - **New sandbox… / Duplicate… / Delete…** use `sbx create` (with checks of every folder it would mount), a snapshot template for duplicates (the source is stopped first, after you confirm), and `sbx rm` after a preview of what goes.
-- **Add to Herdr** registers the sandbox as a Herdr machine, named after it, through Docker's `*.sbx` SSH endpoint. The first time, it asks before running `sbx setup ssh` and before installing Herdr Core inside the sandbox.
+- **Add to Herdr** registers the sandbox as a Herdr machine, named after it (lowercased, and shortened past 32 characters, as Herdr requires), through Docker's `*.sbx` SSH endpoint. The first time, it asks before running `sbx setup ssh` and before installing Herdr Core inside the sandbox.
 - **Stop:**
   1. After you confirm, it removes the machine from Herdr first, because Herdr Core redials known machines every 30 s and that would start the sandbox again.
   2. It stops the sandbox, checks that it stopped, and watches for 90 s.

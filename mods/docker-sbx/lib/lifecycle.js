@@ -27,7 +27,7 @@
 // expected failures.
 
 import { classifyMachineAddError, classifySpawnError, diagnostic } from "./diagnose.js";
-import { compareVersions, hcArgs, machineForSandbox, parseHcError, parseMachines } from "./hc.js";
+import { compareVersions, hcArgs, machineForSandbox, machineNameFor, parseHcError, parseMachines, sandboxOfTarget } from "./hc.js";
 import { TIMEOUTS } from "./platform.js";
 import { cleanForDisplay } from "./redact.js";
 import { envArgv, envOutcome } from "./sandboxenv.js";
@@ -185,9 +185,9 @@ async function ensureSsh(deps, name) {
   return null;
 }
 
-async function addMachine(deps, name, { install }) {
+async function addMachine(deps, name, { install, machine }) {
   deps.progress(install ? `Adding ${name} to Herdr and installing Herdr Core there…` : `Adding ${name} to Herdr…`);
-  const r = await call(deps, "hc", hcArgs.add(name, { install }), TIMEOUTS.machineAdd);
+  const r = await call(deps, "hc", hcArgs.add(name, { install, machine }), TIMEOUTS.machineAdd);
   if (r.spawnError === "hc-not-found") return { error: fail("hc-not-found") };
   if (r.spawnError) return { error: fail("ssh-timeout", { detail: `No answer within ${Math.round(TIMEOUTS.machineAdd / 1000)} s.` }) };
   if (r.code === 0) return { added: true };
@@ -323,7 +323,9 @@ export async function register(deps, name, { assumeInstall = false } = {}) {
     const pre = await hostInstallCore(deps, name, { assumeInstall });
     if (pre) return pre;
   }
-  let added = await addMachine(deps, name, { install: !CI.needsHostInstall(deps.platform) && assumeInstall && deps.caps?.installRemoteCore?.available !== false });
+  // Herdr's machine-name rules are stricter than Docker's sandbox names (capitals, length): lib/hc.js.
+  const machine = machineNameFor(name, ml.machines.filter(m => sandboxOfTarget(m.target) !== name).map(m => m.name));
+  let added = await addMachine(deps, name, { machine, install: !CI.needsHostInstall(deps.platform) && assumeInstall && deps.caps?.installRemoteCore?.available !== false });
   if (added.error) return added.error;
   if (added.code === "remote-core-missing" || (added.code === "remote-core-incompatible" && !assumeInstall)) {
     if (CI.needsHostInstall(deps.platform)) return fail(added.code, { detail: added.message });
@@ -334,12 +336,12 @@ export async function register(deps, name, { assumeInstall = false } = {}) {
       confirmLabel: "Install and add",
     });
     if (!yes) return cancelled(`${name} wasn't added. Nothing was installed.`);
-    added = await addMachine(deps, name, { install: true });
+    added = await addMachine(deps, name, { install: true, machine });
     if (added.error) return added.error;
   }
   if (!added.added && added.code !== "already-added") return fail(added.code, { detail: added.message });
   deps.store.remove(name);
-  const w = await waitConnected(deps, name);
+  const w = await waitConnected(deps, machine);
   if (w.error) return w.error;
   return connected(deps, name, w.machine, `Added ${name} to Herdr as`);
 }

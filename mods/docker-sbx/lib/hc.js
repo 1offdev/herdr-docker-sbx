@@ -23,9 +23,10 @@ export const hcArgs = {
   // Standard workflow: ssh through Docker's managed <name>.sbx endpoint.
   // --install copies this hc there when it has none or an old one (only after
   // the person agreed; without it a missing core fails with hc_missing).
-  add: (sandbox, { install = false } = {}) => {
+  add: (sandbox, { install = false, machine = machineNameFor(sandbox) } = {}) => {
     if (!validSandboxName(sandbox)) throw new Error("Not a valid sandbox name.");
-    return ["machine", "add", "--json", "--name", sandbox, ...(install ? ["--install"] : []), sshHost(sandbox)];
+    if (!validHcName(machine)) throw new Error("Not a valid Herdr machine name.");
+    return ["machine", "add", "--json", "--name", machine, ...(install ? ["--install"] : []), sshHost(sandbox)];
   },
   // Re-adding exactly what the mod removed during a coordinated stop: the same
   // name and target, and the same --via command when that is how it was added.
@@ -119,6 +120,31 @@ export const isSbxExecVia = (m, sandbox) =>
 //  - "via-sbx-exec": a --via registration through `sbx exec` naming this sandbox;
 //  - "name-other-target": a machine with the sandbox's name that points elsewhere
 //    (a conflict: shown, never changed).
+/**
+ * Herdr Core's rule for machine names (hc 0.1.23, verified: "use 1-32 of a-z 0-9 - _ . starting with
+ * a letter or digit, not shaped like an id (t7)"). Sandbox names may be longer (63) and use capitals.
+ */
+export const validHcName = n => typeof n === "string" && /^[a-z0-9][a-z0-9._-]{0,31}$/.test(n) && !/^[a-z]\d+$/.test(n);
+
+/** A short, stable tag for a name (FNV-1a, 6 hex digits). */
+const tagOf = s => { let h = 0x811c9dc5; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0").slice(0, 6); };
+
+/**
+ * The Herdr machine name for a sandbox: the sandbox name itself when Herdr accepts it, otherwise
+ * lowercased, and when still too long, shaped like an id, or taken by another machine, shortened
+ * with a tag from the exact name: claude-M8B-Backtester-claude → claude-m8b-backtester-claude.
+ * The machine still points at <exact sandbox name>.sbx, which is how the panel finds it.
+ */
+export function machineNameFor(sandbox, taken = []) {
+  const used = new Set(taken);
+  if (validHcName(sandbox) && !used.has(sandbox)) return sandbox;
+  const lower = String(sandbox).toLowerCase();
+  if (lower !== sandbox && validHcName(lower) && !used.has(lower)) return lower;
+  const tag = tagOf(sandbox);
+  const stem = lower.slice(0, 32 - tag.length - 1).replace(/[._-]+$/, "") || "sbx";
+  return `${stem}-${tag}`;
+}
+
 export function machineForSandbox(machines, sandbox) {
   const host = sshHost(sandbox);
   const byTarget = machines.find(m => !m.via && (m.target === host || m.target.endsWith("@" + host)));

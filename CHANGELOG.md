@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 (2026-12-10)
+**Fixed: Add to Herdr for sandboxes with capital letters or long names.** Docker allows sandbox names up to 63 characters with capitals (for example `claude-M8B-Backtester-claude`). Herdr only accepts machine names of up to 32 lowercase characters, so adding such a sandbox failed with an invalid-name error.
+- The Herdr machine now gets a name Herdr accepts. Capitals are lowercased (`claude-m8b-backtester-claude`). A name that is still too long, or already used by another machine, is shortened and gets a short tag.
+- The machine still connects to the sandbox by its exact name (`claude-M8B-Backtester-claude.sbx`), which is also how the panel matches it.
+
 ## 0.4.1 (2026-12-09)
 **Fixed: the button's count.** The Docker Sandboxes button could show 9+ when one approval, or none, was waiting, and corrected itself when you opened Network.
 - Cause: Herdr keeps a mod's storage separately for each place the mod is shown. The buttons couldn't read the panel's **Always ignore** list, so they counted ignored requests too. Those stay in Docker's queue until dismissed.
