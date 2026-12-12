@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 (2026-12-12)
+**Fixed: New sandbox and Duplicate stuck on "Checking…".** Since 0.4.0, **Review and create** never got past checking the folders, so no sandbox could be created from the panel. Two parts of the panel used the same internal name, so the folder check failed. An unexpected error now ends with a message instead of a spinner that never stops.
+
+**New: a missing workspace folder is created for you.** If a folder you entered doesn't exist yet, the review lists it, and **Create** makes it (empty) on this computer before creating the sandbox. Protected locations are still refused. **Create folder…** next to the field still works if you want the folder first.
+
+**Network approval alerts are easier to find.** The **Sound** and **Notification** switches are now also at the top of Network › Approvals. They're the same settings as in Settings & diagnostics › Network approval alerts.
+
+**README:** Quick install has its own Windows PowerShell commands (`npx.cmd`) under each install and uninstall command, each with its own copy button.
+
 ## 0.4.2 (2026-12-10)
 **Fixed: Add to Herdr for sandboxes with capital letters or long names.** Docker allows sandbox names up to 63 characters with capitals (for example `claude-My-App-Demo`). Herdr only accepts machine names of up to 32 lowercase characters, so adding such a sandbox failed with an invalid-name error.
 - The Herdr machine now gets a name Herdr accepts. Capitals are lowercased (`claude-my-app-demo`). A name that is still too long, or already used by another machine, is shortened and gets a short tag.

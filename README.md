@@ -14,23 +14,35 @@ Manage Docker Sandboxes from Herdr Desktop:
 ## Quick install
 You need Node.js 22 or later, Herdr Desktop and Docker Sandboxes (see [Requirements](#requirements)). In a terminal, as your normal user (not as administrator or root):
 
-Install or upgrade:
+Install or upgrade (macOS, Linux):
 
 ```sh
 npx --yes github:1offdev/herdr-docker-sbx
 ```
 
-Uninstall:
+Install or upgrade (Windows PowerShell):
+
+```powershell
+npx.cmd --yes github:1offdev/herdr-docker-sbx
+```
+
+Uninstall (macOS, Linux):
 
 ```sh
 npx --yes github:1offdev/herdr-docker-sbx --uninstall
 ```
 
-On Windows PowerShell, use `npx.cmd` in place of `npx`. Then open Herdr's command palette (Ctrl+Shift+P, Cmd+Shift+P on macOS) and type **Docker Sandboxes**.
+Uninstall (Windows PowerShell):
+
+```powershell
+npx.cmd --yes github:1offdev/herdr-docker-sbx --uninstall
+```
+
+Then quit and reopen Herdr Desktop, open its command palette (Ctrl+Shift+P, Cmd+Shift+P on macOS) and type **Docker Sandboxes**.
 
 Uninstalling never touches your sandboxes, Herdr machines, credentials or anything Docker Sandboxes stores. Herdr Desktop has no built-in mod installer, so this installer is the way in. This is a Herdr **Desktop** mod, not a TUI plugin.
 
-> **Status: 0.4.0.** Tested with Herdr Desktop 0.1.20, Herdr Core 0.1.23 and `sbx` 0.55: every feature in the Desktop window on Linux, and the installer and `sbx` integration on Windows 11 x64. macOS hasn't been tested with this release yet. Reports are welcome in the issues.
+> **Status:** the latest version is on the [Releases](https://github.com/1offdev/herdr-docker-sbx/releases) page. 0.4.0 was tested with Herdr Desktop 0.1.20, Herdr Core 0.1.23 and `sbx` 0.55: every feature in the Desktop window on Linux, and the installer and `sbx` integration on Windows 11 x64. macOS hasn't been tested with this release yet. Reports are welcome in the issues.
 
 ## Requirements
 - Herdr Desktop 0.1.20 or later and Herdr Core (`hc`) 0.1.23 or later, on the computer where Docker Sandboxes runs.
@@ -86,7 +98,7 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 **Settings → "Close management panel after opening a session"** (on by default): Open agent, Resume, New agent session, Open shell and Open with sbx run close the panel once the session has opened. The panel stays open when something failed or needs your answer.
 
 **Sandboxes**
-- **New sandbox… / Duplicate… / Delete…** use `sbx create` (with checks of every folder it would mount), a snapshot template for duplicates (the source is stopped first, after you confirm), and `sbx rm` after a preview of what goes.
+- **New sandbox… / Duplicate… / Delete…** use `sbx create` (with checks of every folder it would mount; a folder that doesn't exist yet is created, empty, after you confirm), a snapshot template for duplicates (the source is stopped first, after you confirm), and `sbx rm` after a preview of what goes.
 - **Add to Herdr** registers the sandbox as a Herdr machine, named after it (lowercased, and shortened past 32 characters, as Herdr requires), through Docker's `*.sbx` SSH endpoint. The first time, it asks before running `sbx setup ssh` and before installing Herdr Core inside the sandbox.
 - **Stop:**
   1. After you confirm, it removes the machine from Herdr first, because Herdr Core redials known machines every 30 s and that would start the sandbox again.
@@ -133,7 +145,7 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 - **Floating instead…** keeps the older floating button.
 - The button opens the panel and shows the exact number of waiting approvals, minus ignored ones.
 
-**Network approval alerts.** Settings → Network approval alerts can play Herdr's "needs you" sound and/or show a notification when a sandbox asks for a destination that needs your approval. Both are off by default. Ignored requests never alert. Clicking the notification opens Network → Approvals. Alerts come from the button's checks (every 15 s while alerts are on) or from the open panel, so add the button to your layout if you want alerts while the panel is closed.
+**Network approval alerts.** Settings → Network approval alerts (also at the top of Network → Approvals) can play Herdr's "needs you" sound and/or show a notification when a sandbox asks for a destination that needs your approval. Both are off by default. Ignored requests never alert. Clicking the notification opens Network → Approvals. Alerts come from the button's checks (every 15 s while alerts are on) or from the open panel, so add the button to your layout if you want alerts while the panel is closed.
 - **Remove** restores the layout. "Show Docker Sandboxes shortcut" hides it everywhere without editing layouts.
 - The command palette entry and the optional keyboard shortcut stay.
 

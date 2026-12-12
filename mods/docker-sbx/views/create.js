@@ -53,7 +53,7 @@ export class CreateView {
   }
 
   /** Check one path; the result is kept only if no newer check of the same path started meanwhile. */
-  async runCheck(path) {
+  async checkFolder(path) {
     const f = this.form;
     const ticket = f.book.begin(path);
     const c = await this.checkHostPath(path);
@@ -182,7 +182,7 @@ export class CreateView {
     const req = this.formRequest();
     const f = this.form;
     const checks = {};
-    for (const w of req.workspaces) checks[w.host] = await this.runCheck(w.host);
+    for (const w of req.workspaces) checks[w.host] = await this.checkFolder(w.host);
     cx.notify();
     return { req, checks };
   }
@@ -193,6 +193,17 @@ export class CreateView {
     const f = this.form;
     if (!f || f.busy) return;
     cx.spawn(async cx => {
+      // Anything unexpected ends the spinner with a message instead of leaving "Checking…" forever.
+      try { await this.submitSteps(cx, f); } catch (e) {
+        if (this.form === f) { f.busy = null; f.errors = [...(f.errors ?? []), { field: "result", text: `Something went wrong: ${cleanForDisplay(String(e?.message ?? e), 200)}. Nothing more was done.` }]; }
+        this.errors.push({ at: Date.now(), text: `create form: ${cleanForDisplay(String(e?.message ?? e), 200)}` });
+        cx.notify();
+      }
+    });
+  }
+
+  async submitSteps(cx, f) {
+    {
       f.busy = "Checking…"; f.errors = []; f.warnings = []; cx.notify();
       const { req, checks } = await this.checkFormPaths(cx);
       if (this.form !== f) return;
@@ -203,7 +214,6 @@ export class CreateView {
       const missing = req.workspaces.filter(w => checks[w.host]?.res?.complete && !checks[w.host].res.exists);
       const notDir = req.workspaces.filter(w => checks[w.host]?.res?.complete && checks[w.host].res.exists && !checks[w.host].res.dir);
       for (const w of notDir) f.errors.push({ field: "workspace", path: w.host, text: `${w.host} is a file, not a folder.` });
-      for (const w of missing) f.errors.push({ field: "workspace", path: w.host, text: `${w.host} doesn't exist yet.`, create: w.host });
       const verdict = checkAll(req.workspaces.map(w => ({ input: w.host, resolved: checks[w.host]?.res?.resolved ?? null, existing: checks[w.host]?.res?.complete ? checks[w.host].res.has : null })), this.guardOpts(), [...f.acknowledged]);
       const flagged = req.workspaces.find(w => checks[w.host]?.findings?.length)?.host;
       if (verdict.needs === "blocked") f.errors.push({ field: "workspace", path: flagged, text: "A folder is protected (see below). Choose a project folder instead." });
@@ -228,7 +238,7 @@ export class CreateView {
       f.busy = null; cx.notify();
       const yes = await this.confirm({
         title: f.mode === "duplicate" ? `Create ${n.name} from ${f.source}?` : `Create ${n.name}?`,
-        detail: [summary.join("\n"), ...dup, ...overridden, ...confirmWarn, ...otherWarn,
+        detail: [summary.join("\n"), ...(missing.length ? [`${missing.length === 1 ? "This folder doesn't exist yet. It's" : "These folders don't exist yet. They're"} created on this computer first, empty:\n${missing.map(w => safeText(w.host, { home: home(), max: 300 })).join("\n")}`] : []), ...dup, ...overridden, ...confirmWarn, ...otherWarn,
           ...(stopFirst ? [`${f.source} is ${srcRow.lifecycle}: Docker only snapshots a stopped sandbox, so it is stopped first (like Stop: ${srcRow.sessions?.working ? "agents working there are interrupted, " : ""}everything running in it ends). It isn't started again afterwards.`] : []),
           "sbx create starts the new sandbox (without opening an agent). It isn't added to Herdr; the next steps are offered afterwards."].join("\n\n"),
         confirmLabel: stopFirst ? "Stop source and create" : confirmWarn.length || overridden.length ? "Create anyway" : "Create",
@@ -238,6 +248,15 @@ export class CreateView {
       if (this.form !== f || !sameRequest(req, this.formRequest(), this.hostPlatform())) {
         if (this.form === f) { f.errors = [{ field: "result", text: "The form changed after the review. Nothing was created: review it again." }]; cx.notify(); }
         return;
+      }
+      for (const w of missing) {
+        f.busy = `Creating the folder ${safeText(w.host, { home: home(), max: 120 })}…`; cx.notify();
+        const before = checks[w.host].res.resolved;
+        const made = await this.makeFolder(w.host);
+        // The new folder must be a folder where the check said it would be (nothing swapped in meanwhile).
+        const after = made.ok ? await this.checkFolder(w.host) : null;
+        const bad = !made.ok ? `Couldn't create ${w.host}: ${made.text}` : !(after?.res?.complete && after.res.exists && after.res.dir) ? `${w.host} still isn't a folder after creating it.` : !samePath(after.res.resolved ?? "", before ?? "", this.hostPlatform()) ? `${w.host} now resolves to ${after.res.resolved}, not ${before}. Review it again.` : null;
+        if (bad) { if (this.form === f) { f.busy = null; f.errors = [{ field: "result", text: `${bad} No sandbox was created.` }]; } cx.notify(); return; }
       }
       f.busy = "Starting…"; cx.notify();
       const deps = this.deps(cx, n.name);
@@ -260,7 +279,19 @@ export class CreateView {
       ] };
       this.expanded = n.name;
       await this.refresh(cx);
-    });
+    }
+  }
+
+  /** mkdir -p (or the PowerShell helper) for one folder the person asked for; { ok, text }. */
+  async makeFolder(path) {
+    const platform = this.hostPlatform();
+    try {
+      const a = mkdirArgv(path, { platform, ps1Path: platform === "win32" ? await this.helperPs1() : null });
+      const r = await exec(a.command, a.args, { timeout: TIMEOUTS.list });
+      if (r.code !== 0 || /error=/.test(r.stdout)) return { ok: false, text: cleanForDisplay(r.stderr || r.stdout, 200) || `exit ${r.code}` };
+      this.form?.book.forget(path);
+      return { ok: true };
+    } catch (e) { return { ok: false, text: cleanForDisplay(String(e?.message ?? e), 200) }; }
   }
 
   createFolder(cx, path) {
@@ -274,16 +305,12 @@ export class CreateView {
         return;
       }
       const platform = this.hostPlatform();
-      const a = mkdirArgv(path, { platform, ps1Path: platform === "win32" ? await this.helperPs1() : null });
-      try {
-        const r = await exec(a.command, a.args, { timeout: TIMEOUTS.list });
-        if (r.code !== 0 || /error=/.test(r.stdout)) f.errors = [{ field: "workspace", path, text: `Couldn't create the folder: ${cleanForDisplay(r.stderr || r.stdout, 200)}` }];
-        else {
-          f.errors = f.errors.filter(e => !(e.path && samePath(e.path, path, platform)));
-          f.book.forget(path); cx.notify();
-          await this.runCheck(path);
-        }
-      } catch (e) { f.errors = [{ field: "workspace", path, text: `Couldn't create the folder: ${cleanForDisplay(String(e?.message ?? e), 200)}` }]; }
+      const made = await this.makeFolder(path);
+      if (!made.ok) f.errors = [{ field: "workspace", path, text: `Couldn't create the folder: ${made.text}` }];
+      else {
+        f.errors = f.errors.filter(e => !(e.path && samePath(e.path, path, platform)));
+        await this.checkFolder(path);
+      }
       cx.notify();
     });
   }
@@ -291,7 +318,7 @@ export class CreateView {
   pickInto(cx, state) {
     cx.spawn(async cx => {
       const p = await pickFolder({ prompt: "Use folder" }).catch(() => null);
-      if (p && this.form) { state.set_value(p); await this.runCheck(p); }
+      if (p && this.form) { state.set_value(p); await this.checkFolder(p); }
       cx.notify();
     });
   }
@@ -313,7 +340,7 @@ export class CreateView {
       const key = c.input;
       rows.push(checkbox(t, `${id}-ack`, f.acknowledged.has(key), (on, cx) => { on ? f.acknowledged.add(key) : f.acknowledged.delete(key); cx.notify(); }, w === "block" ? "Mount it anyway (overrides workspace protection)" : "Mount it anyway"));
     }
-    if (c.res?.complete && !c.res.exists) rows.push(h_flex().gap(6).items_center().child(statusLine(t, `${id}-missing`, "info", "Doesn't exist yet.")).child(button(t, `${id}-mkdir`, "Create folder…", (_e, cx) => this.createFolder(cx, c.input))));
+    if (c.res?.complete && !c.res.exists) rows.push(h_flex().gap(6).items_center().child(statusLine(t, `${id}-missing`, "info", "Doesn't exist yet. It's created (empty) when you create the sandbox.")).child(button(t, `${id}-mkdir`, "Create folder…", (_e, cx) => this.createFolder(cx, c.input))));
     if (!c.findings.length && c.res?.complete && c.res.exists) rows.push(statusLine(t, `${id}-ok`, "success", "Folder checked: not a protected location."));
     return v_flex().gap(3).children(rows);
   }
@@ -349,7 +376,7 @@ export class CreateView {
       .child(h_flex().gap(6).items_center().child(div().flex_1().min_w(0).child(textInput(t, i.workspace, { a11y: "Workspace folder on this computer" })))
         .child(button(t, "ws-pick", "Choose…", (_e, cx) => this.pickInto(cx, i.workspace), { a11y: "Choose the workspace folder" }))
         .children([suggestion ? button(t, "ws-default", f.ws.auto ? "Default (follows the name)" : "Use default", (_e, cx) => { f.syncing = true; try { i.workspace.set_value(wsUseDefault(f.ws, suggestion)); } finally { f.syncing = false; } f.errors = currentErrors(f.errors, this.formPaths(), this.hostPlatform()); cx.notify(); }, { kind: "ghost", tooltip: suggestion }) : null].filter(Boolean))
-        .child(button(t, "ws-check", "Check", (_e, cx) => cx.spawn(async cx => { const p = this.expand(i.workspace.value().trim()); if (p) { cx.notify(); await this.runCheck(p); } cx.notify(); }), { kind: "ghost", a11y: "Check the workspace folder" })))
+        .child(button(t, "ws-check", "Check", (_e, cx) => cx.spawn(async cx => { const p = this.expand(i.workspace.value().trim()); if (p) { cx.notify(); await this.checkFolder(p); } cx.notify(); }), { kind: "ghost", a11y: "Check the workspace folder" })))
       .child(h_flex().gap(12).child(checkbox(t, "ws-ro", f.readOnly, (on, cx) => { f.readOnly = on; cx.notify(); }, "Read-only"))
         .children([this.flags.create?.clone !== false ? checkbox(t, "ws-clone", f.clone, (on, cx) => { f.clone = on; cx.notify(); }, "Private Git clone (the agent works on a clone; fetch with git fetch sandbox-<name>)") : null].filter(Boolean)))
       .children([this.renderPathFindings(t, "ws-find", i.workspace.value().trim())].filter(Boolean)),

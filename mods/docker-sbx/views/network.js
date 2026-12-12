@@ -460,6 +460,12 @@ export class NetworkView {
       .child(this.subTabs(t, "appr-views", views.map(v => ({ ...v, count: v.count || null })), n.apView, (id, cx) => { n.apView = id; n.igChoose = null; cx.notify(); }))
       .child(div().flex_1())
       .child(button(t, "appr-reload", "Reload", (_e, cx) => cx.spawn(async cx => this.loadApprovals(cx)), { kind: "ghost" })));
+    // The same switches as Settings › Network approval alerts, where people look for them.
+    body.child(h_flex().gap(12).items_center().flex_wrap()
+      .child(div().text_size(12).text_color(t.muted).child("Alert me about new approvals:"))
+      .child(checkbox(t, "appr-alert-chime", n.alerts?.chime === true, (on, cx) => this.setAlerts({ chime: on }, cx), "Sound", { a11y: "Play a sound when a network approval is waiting" }))
+      .child(checkbox(t, "appr-alert-toast", n.alerts?.toast === true, (on, cx) => this.setAlerts({ toast: on }, cx), "Notification", { a11y: "Show a notification when a network approval is waiting" })));
+    if (n.prefsError) body.child(statusLine(t, "appr-alert-error", "error", `Couldn't save the alert setting: ${n.prefsError}`));
     if (n.approvalsError) body.child(statusLine(t, "appr-err", "error", `sbx policy approval ls failed: ${n.approvalsError}`));
     if (n.approvalResult) body.child(statusLine(t, "appr-res", n.approvalResult.ok ? "success" : "error", n.approvalResult.text));
     if (n.igResult) body.child(h_flex().gap(6).items_center().child(div().flex_1().min_w(0).child(statusLine(t, "ig-res", n.igResult.ok ? "success" : "error", n.igResult.text)))
