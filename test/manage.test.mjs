@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { detectCapabilities, helpFlags } from "../mods/docker-sbx/lib/caps.js";
 import {
-  agentsFromSettings, createArgv, createSummary, deletePlan, parseInspect, parsePublish, planDuplicate, removeArgv, settingValue, snapshotTag,
+  agentsFromSettings, createArgv, createEnv, createSummary, deletePlan, diskSize, envPairs, parseInspect, parsePublish, planDuplicate, removeArgv, settingValue, snapshotTag,
   validateCreate,
 } from "../mods/docker-sbx/lib/create.js";
 import { bulkConfirm, bulkSummary, planBulk, runBulk, skipReason } from "../mods/docker-sbx/lib/bulk.js";
@@ -146,8 +146,9 @@ function world(opts = {}) {
   };
   const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
   w.deps = {
-    sbx: async argv => {
+    sbx: async (argv, _timeout, env) => {
       w.calls.push(`sbx ${argv.join(" ")}`);
+      if (env) w.envs = [...(w.envs ?? []), env];
       const a = argv.filter(x => x !== "--no-input");
       if (a[0] === "ls") return ok(json([...w.sandboxes].map(([name, s]) => ({ name, status: s.status, agent: "codex", workspaces: [] }))));
       if (a[0] === "create") {
@@ -295,4 +296,62 @@ test("bulk: serial, verified per name, failures kept for retry, cancellable", as
   const thrown = await runBulk("delete", planBulk("delete", ["b"], rows), { op: async () => { throw new Error("boom"); }, stateOf: async () => null });
   assert.equal(thrown.results[0].outcome, "failed");
   assert.equal(thrown.results[0].after, "deleted");
+});
+
+// ---- disk sizes (DOCKER_SANDBOXES_ROOT_SIZE / DOCKER_SANDBOXES_DOCKER_SIZE) -------------------
+
+test("disk sizes: parsed as whole m/g/t sizes, normalized for sbx", () => {
+  assert.deepEqual(diskSize("30g"), { text: "30g", mib: 30 * 1024 });
+  assert.deepEqual(diskSize(" 40 GB "), { text: "40g", mib: 40 * 1024 });
+  assert.equal(diskSize("512MiB").text, "512m");
+  assert.equal(diskSize("1T").text, "1t");
+  for (const bad of ["", "30", "1.5g", "0g", "-5g", "30g; rm -rf /", "30x", "g", "30 g b"]) assert.equal(diskSize(bad), null, bad);
+});
+
+test("disk sizes: validated, warned below sbx defaults, refused on Windows, absent when empty", () => {
+  const base = { name: "d1", agent: "claude", workspaces: [] };
+  const ok = validateCreate({ ...base, rootSize: "40g", dockerSize: "30G" }, { platform: "darwin" });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.normalized.rootSize, "40g");
+  assert.equal(ok.normalized.dockerSize, "30g");
+  assert.deepEqual(createEnv(ok.normalized), { DOCKER_SANDBOXES_ROOT_SIZE: "40g", DOCKER_SANDBOXES_DOCKER_SIZE: "30g" });
+  assert.match(createSummary(ok.normalized).join("\n"), /Disks: 40g disk, 30g Docker disk/);
+  const none = validateCreate(base, { platform: "linux" });
+  assert.equal(none.normalized.rootSize, null);
+  assert.deepEqual(createEnv(none.normalized), {});
+  assert.doesNotMatch(createSummary(none.normalized).join("\n"), /Disks/);
+  const fields = r => r.errors.map(e => e.field);
+  assert.deepEqual(fields(validateCreate({ ...base, dockerSize: "256m" }, { platform: "linux" })), ["dockerSize"]);
+  assert.deepEqual(fields(validateCreate({ ...base, rootSize: "512m" }, { platform: "linux" })), ["rootSize"]);
+  assert.deepEqual(fields(validateCreate({ ...base, rootSize: "lots" }, { platform: "linux" })), ["rootSize"]);
+  assert.deepEqual(fields(validateCreate({ ...base, dockerSize: "30g" }, { platform: "win32" })), ["dockerSize"]);
+  const small = validateCreate({ ...base, dockerSize: "5g" }, { platform: "linux" });
+  assert.deepEqual(small.errors, []);
+  assert.match(small.warnings.map(w => w.text).join(" "), /smaller than sbx's default \(10g\)/);
+});
+
+test("disk sizes: envPairs allows only the two variables with normalized values", () => {
+  assert.deepEqual(envPairs({ DOCKER_SANDBOXES_DOCKER_SIZE: "30g" }), ["DOCKER_SANDBOXES_DOCKER_SIZE=30g"]);
+  assert.deepEqual(envPairs(null), []);
+  assert.throws(() => envPairs({ PATH: "/tmp" }));
+  assert.throws(() => envPairs({ DOCKER_SANDBOXES_DOCKER_SIZE: "30g x=1" }));
+  assert.throws(() => envPairs({ DOCKER_SANDBOXES_ROOT_SIZE: "40 GB" }));
+});
+
+test("disk sizes: create passes them to sbx create only, never in argv", async () => {
+  const w = world({});
+  const n = validateCreate({ name: "big1", agent: "claude", workspaces: [], dockerSize: "30g" }, { platform: "linux" }).normalized;
+  const r = await L.create(w.deps, n);
+  assert.ok(r.ok, r.text);
+  assert.deepEqual(w.envs, [{ DOCKER_SANDBOXES_DOCKER_SIZE: "30g" }]);
+  assert.ok(!w.calls.some(c => /30g|DOCKER_SANDBOXES/.test(c)), w.calls.join("\n"));
+  const plain = world({});
+  await L.create(plain.deps, validateCreate({ name: "small1", agent: "claude", workspaces: [] }, { platform: "linux" }).normalized);
+  assert.equal(plain.envs, undefined);
+});
+
+test("disk sizes: duplicate says they aren't copied", () => {
+  const src = parseInspect({ name: "src", agent: "claude", host_mounts: [] });
+  assert.match(planDuplicate(src, { name: "src-copy" }).notCopied.join(" "), /Disk sizes: sbx doesn't report them/);
+  assert.match(planDuplicate(src, { name: "src-copy", snapshotTag: "t:1" }).notCopied.join(" "), /empty Docker disk/);
 });

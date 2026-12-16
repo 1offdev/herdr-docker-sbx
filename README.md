@@ -98,7 +98,7 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 **Settings → "Close management panel after opening a session"** (on by default): Open agent, Resume, New agent session, Open shell and Open with sbx run close the panel once the session has opened. The panel stays open when something failed or needs your answer.
 
 **Sandboxes**
-- **New sandbox… / Duplicate… / Delete…** use `sbx create` (with checks of every folder it would mount; a folder that doesn't exist yet is created, empty, after you confirm), a snapshot template for duplicates (the source is stopped first, after you confirm), and `sbx rm` after a preview of what goes.
+- **New sandbox… / Duplicate… / Delete…** use `sbx create` (with checks of every folder it would mount; a folder that doesn't exist yet is created, empty, after you confirm; optional disk and Docker disk sizes on macOS and Linux), a snapshot template for duplicates (the source is stopped first, after you confirm), and `sbx rm` after a preview of what goes.
 - **Add to Herdr** registers the sandbox as a Herdr machine, named after it (lowercased, and shortened past 32 characters, as Herdr requires), through Docker's `*.sbx` SSH endpoint. The first time, it asks before running `sbx setup ssh` and before installing Herdr Core inside the sandbox.
 - **Stop:**
   1. After you confirm, it removes the machine from Herdr first, because Herdr Core redials known machines every 30 s and that would start the sandbox again.

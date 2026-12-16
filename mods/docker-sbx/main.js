@@ -28,7 +28,7 @@ import { classifySbxError, parseDaemonStatus, parseDiagnose, parseList, parseVer
 import { assessSshConfig, parseSshConfig, sshArgs } from "./lib/ssh.js";
 import { VERSION } from "./lib/version.js";
 import { bulkConfirm, planBulk, runBulk } from "./lib/bulk.js";
-import { deletePlan, parseInspect } from "./lib/create.js";
+import { deletePlan, envPairs, parseInspect } from "./lib/create.js";
 import { parsePolicy } from "./lib/policy.js";
 import { parseSecrets } from "./lib/secrets.js";
 import { credentialAdvice, parseAuthMode } from "./lib/credentials.js";
@@ -175,7 +175,18 @@ export default class DockerSandboxes extends View {
 
   tool(name) { return typeof this.tools[name] === "string" && this.tools[name] ? this.tools[name] : name; }
 
-  sbx(argv, timeout = TIMEOUTS.list) { return exec(this.tool("sbx"), argv, { timeout }); }
+  /**
+   * env: only disk sizes for sbx create (lib/create.js envPairs validates names and values). Herdr's
+   * exec can't set variables, so sbx is started through /usr/bin/env with NAME=value arguments.
+   */
+  sbx(argv, timeout = TIMEOUTS.list, env = null) {
+    const pairs = envPairs(env);
+    if (!pairs.length) return exec(this.tool("sbx"), argv, { timeout });
+    if (this.hostPlatform() === "win32") throw new Error("Disk sizes can't be set from the panel on Windows yet.");
+    const tool = this.tool("sbx");
+    if (tool.includes("=")) throw new Error("the sbx path contains '=', so it can't be started through env");
+    return exec("/usr/bin/env", [...pairs, tool, ...argv], { timeout });
+  }
   runSsh(argv, timeout = TIMEOUTS.info) { return exec(this.tool("ssh"), argv, { timeout }); }
   async hcRun(argv, timeout) {
     // exec gives a real timeout; herdr's hc() is the fallback when hc isn't on this PATH.
@@ -281,7 +292,7 @@ export default class DockerSandboxes extends View {
 
   deps(cx, name) {
     return {
-      sbx: (argv, timeout) => this.sbx(argv, timeout),
+      sbx: (argv, timeout, env) => this.sbx(argv, timeout, env),
       hc: (argv, timeout) => this.hcRun(argv, timeout),
       ssh: (argv, timeout) => this.runSsh(argv, timeout),
       sleep: ms => cx.sleep(ms),

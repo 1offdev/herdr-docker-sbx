@@ -23,7 +23,7 @@ export class CreateView {
   newInputs(values = {}) {
     const mk = (k, placeholder) => { const s = InputState.new({ placeholder, value: values[k] ?? "" }); s.on("change", (_e, cx) => { if (this.form) { this.form.dirty = true; this.formInputChanged(k); } cx.notify(); }); return s; };
     return {
-      name: mk("name", "my-project"), workspace: mk("workspace", "Folder on this computer"), cpus: mk("cpus", "auto"), memory: mk("memory", "default"),
+      name: mk("name", "my-project"), workspace: mk("workspace", "Folder on this computer"), cpus: mk("cpus", "auto"), memory: mk("memory", "default"), rootSize: mk("rootSize", "default"), dockerSize: mk("dockerSize", "default"),
       kits: mk("kits", "none"), template: mk("template", "agent's default image"), deny: mk("deny", "none"), publish: mk("publish", "none"), staticMcp: mk("staticMcp", "server names, or none"),
     };
   }
@@ -140,7 +140,7 @@ export class CreateView {
     const mcpNames = list(i.staticMcp.value()).filter(n => n !== "none");
     return {
       name: i.name.value().trim(), agent: f.agent ?? "", workspaces: ws.map(w => ({ ...w, host: this.expand(w.host) })),
-      kits: list(i.kits.value()), cpus: i.cpus.value().trim(), memory: i.memory.value().trim(), template: i.template.value().trim() || null,
+      kits: list(i.kits.value()), cpus: i.cpus.value().trim(), memory: i.memory.value().trim(), rootSize: i.rootSize.value().trim(), dockerSize: i.dockerSize.value().trim(), template: i.template.value().trim() || null,
       skills: f.skills, clone: f.clone, staticMcp: f.mcpMode === "static" ? mcpNames : null, denyNetwork: list(i.deny.value()), publish: list(i.publish.value()),
     };
   }
@@ -398,6 +398,15 @@ export class CreateView {
       .child(div().text_size(12).text_color(t.dim).child("CPUs")).child(textInput(t, i.cpus, { width: 70, a11y: "CPUs (0 or empty: automatic)" }))
       .child(div().text_size(12).text_color(t.dim).child("Memory")).child(textInput(t, i.memory, { width: 90, a11y: "Memory, for example 8g" })),
     { error: err("cpus") ?? err("memory"), hint: "Empty: sbx decides (all CPUs up to 16; half the memory, 512 MiB–32 GiB)." }));
+    if (this.hostPlatform() === "win32") {
+      body.child(field(t, "f-disks", "Disks", div().text_size(12).text_color(t.muted).child("Not available from the panel on Windows yet. In PowerShell: $env:DOCKER_SANDBOXES_DOCKER_SIZE='30g'; sbx create … (DOCKER_SANDBOXES_ROOT_SIZE for the disk)."),
+        { hint: "sbx sets disk sizes only when creating a sandbox." }));
+    } else {
+      body.child(field(t, "f-disks", "Disks", h_flex().gap(8).items_center()
+        .child(div().text_size(12).text_color(t.dim).child("Disk")).child(textInput(t, i.rootSize, { width: 80, a11y: "Disk size, for example 40g (empty: 20g)" }))
+        .child(div().text_size(12).text_color(t.dim).child("Docker disk")).child(textInput(t, i.dockerSize, { width: 80, a11y: "Docker disk size, for example 30g (empty: sbx default)" })),
+      { error: err("rootSize") ?? err("dockerSize"), hint: `Optional. Disk: the sandbox's own files, 20g by default. Docker disk: images, containers and volumes of Docker inside the sandbox (/var/lib/docker), 10g by default or your sandbox.disk.dockerVolume setting. Set only when creating: sbx can't resize an existing sandbox.${f.mode === "duplicate" ? " sbx doesn't report the source's sizes, so set them here if it ran out of room." : ""}` }));
+    }
     body.child(field(t, "f-skills", "Shared skills", h_flex().gap(4).children(SKILLS_MODES.map((m, k) => chip(t, `skills-${m}`, { default: "Default", readonly: "Read-only", readwrite: "Read-write", off: "Off" }[m], f.skills === m, (_e, cx) => { f.skills = m; cx.notify(); }, { position: k + 1, size: SKILLS_MODES.length }))),
       { hint: "Whether the sandbox sees the skills shared under Skills. Set once, at creation." }));
     body.child(field(t, "f-mcp", "MCP", v_flex().gap(4)

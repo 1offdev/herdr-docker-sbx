@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.4 (2026-12-16)
+**New: disk sizes for new sandboxes and copies** (macOS and Linux). New sandbox and Duplicate have an optional **Disks** row:
+- **Disk:** the sandbox's own files, 20g by default (`DOCKER_SANDBOXES_ROOT_SIZE`).
+- **Docker disk:** images, containers and volumes of Docker inside the sandbox (`/var/lib/docker`), 10g by default or your `sandbox.disk.dockerVolume` setting (`DOCKER_SANDBOXES_DOCKER_SIZE`).
+- Empty fields keep sbx's defaults. Sizes are set only when a sandbox is created; sbx can't resize an existing one.
+- On Windows the row shows the PowerShell equivalent for now.
+
+**Duplicate says more about what isn't copied.**
+- Disk sizes: sbx doesn't report them, so set them in the form.
+- Docker inside the sandbox (images, containers, volumes): not copied, even with the filesystem snapshot. The copy starts with an empty Docker disk.
+
 ## 0.4.3 (2026-12-12)
 **Fixed: New sandbox and Duplicate stuck on "Checking…".** Since 0.4.0, **Review and create** never got past checking the folders, so no sandbox could be created from the panel. Two parts of the panel used the same internal name, so the folder check failed. An unexpected error now ends with a message instead of a spinner that never stops.
 

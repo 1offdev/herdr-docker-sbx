@@ -34,6 +34,36 @@ export function memoryMiB(v) {
   return m ? +m[1] * UNITS[m[2].toLowerCase()] : null;
 }
 
+// ---- disk sizes (environment variables sbx create reads; there are no flags for them) --------
+
+/** The only variables the panel ever sets for sbx, with sbx's documented defaults. */
+export const DISK_ENV = { rootSize: "DOCKER_SANDBOXES_ROOT_SIZE", dockerSize: "DOCKER_SANDBOXES_DOCKER_SIZE" };
+const DISK = /^(\d{1,7})\s*([mgt])(?:i?b)?$/i;
+
+/** "40g", "40 GB", "512m" → { text: "40g", mib } (whole numbers of m, g or t only), else null. */
+export function diskSize(v) {
+  const m = DISK.exec(String(v ?? "").trim());
+  if (!m || +m[1] === 0) return null;
+  const unit = m[2].toLowerCase();
+  return { text: `${+m[1]}${unit}`, mib: +m[1] * UNITS[unit] };
+}
+
+/** Environment for sbx create from a validated request: only DISK_ENV names, only diskSize() values. */
+export function createEnv(n) {
+  const env = {};
+  for (const [k, name] of Object.entries(DISK_ENV)) { const d = n?.[k] ? diskSize(n[k]) : null; if (d) env[name] = d.text; }
+  return env;
+}
+
+/** NAME=value arguments for /usr/bin/env; throws on anything createEnv wouldn't produce. */
+export function envPairs(env) {
+  const allowed = new Set(Object.values(DISK_ENV));
+  return Object.entries(env ?? {}).map(([k, v]) => {
+    if (!allowed.has(k) || !/^\d{1,7}[mgt]$/.test(String(v))) throw new Error(`refusing to set ${k}`);
+    return `${k}=${v}`;
+  });
+}
+
 /** A mount target inside the sandbox: absolute POSIX, no colon, no "..". */
 export const validTarget = t => typeof t === "string" && /^\/[^:\x00-\x1f]*$/.test(t) && !t.split("/").includes("..");
 
@@ -104,6 +134,21 @@ export function validateCreate(o, { platform, agents = KNOWN_AGENTS, existingNam
     else if (hostMemoryMiB && mib > hostMemoryMiB) err("memory", "Memory: more than this computer has.");
     else if (hostMemoryMiB && mib > hostMemoryMiB * 0.75) warnings.push({ field: "memory", text: "More than 75% of this computer's memory." });
   }
+  const sizes = {};
+  for (const [k, label, def, min] of [["rootSize", "Disk", 20 * 1024, 1024], ["dockerSize", "Docker disk", 10 * 1024, 512]]) {
+    const raw = o[k] === undefined || o[k] === null ? "" : String(o[k]).trim();
+    sizes[k] = null;
+    if (!raw) continue;
+    if (platform === "win32") { err(k, `${label}: not available on Windows yet.`); continue; }
+    const d = diskSize(raw);
+    if (!d) err(k, `${label}: a whole size such as 40g or 512m.`);
+    else if (d.mib < min) err(k, `${label}: at least ${min >= 1024 ? `${min / 1024}g` : `${min}m`}.`);
+    else if (d.mib > 16 * 1024 * 1024) err(k, `${label}: at most 16t.`);
+    else {
+      sizes[k] = d.text;
+      if (d.mib < def) warnings.push({ field: k, text: `${label} ${d.text} is smaller than sbx's default (${def / 1024}g).` });
+    }
+  }
   const kits = (o.kits ?? []).map(k => String(k).trim()).filter(Boolean);
   kits.forEach((k, i) => { if (!validKitRef(k)) err(`kit-${i}`, "Not a kit reference (directory, ZIP, git+https://…, or an image reference)."); });
   if (kits.length) warnings.push({ field: "kits", text: "Kits are experimental in sbx and add software (and sometimes network rules) to the sandbox. Use kits you trust." });
@@ -124,7 +169,7 @@ export function validateCreate(o, { platform, agents = KNOWN_AGENTS, existingNam
     if (!LOOPBACK(hostIp)) warnings.push({ field: `publish-${i}`, confirm: true, text: `Port ${p.port} would be reachable from other computers on ${hostIp}.` });
     publish.push(`${hostIp}:${p.hostPort ?? p.port}:${p.port}/${p.protocol}`);
   }
-  return { errors, warnings, normalized: { name: n, agent, workspaces, kits, cpus, memory, template, skills, clone: !!o.clone, staticMcp, denyNetwork, publish, pullNever: !!o.pullNever } };
+  return { errors, warnings, normalized: { name: n, agent, workspaces, kits, cpus, memory, rootSize: sizes.rootSize, dockerSize: sizes.dockerSize, template, skills, clone: !!o.clone, staticMcp, denyNetwork, publish, pullNever: !!o.pullNever } };
 }
 
 /** argv for `sbx create` from a validated request (validateCreate(...).normalized). */
@@ -155,6 +200,7 @@ export function createSummary(n, { home } = {}) {
   if (!n.workspaces.length) lines.push("Workspace: none (the agent starts in an empty folder inside the sandbox)");
   n.workspaces.forEach((w, i) => lines.push(`${i === 0 ? "Workspace" : "Also mounted"}: ${short(w.host)} (this computer) → ${w.target ?? `${w.host} (same path inside the sandbox)`}${w.readOnly ? ", read-only" : ", read-write"}${i === 0 && n.clone ? ", as a private Git clone" : ""}`));
   lines.push(`Resources: ${n.cpus ? `${n.cpus} CPUs` : "CPUs automatic"}, ${n.memory ? `${n.memory} memory` : "memory default (half of this computer's, 512 MiB–32 GiB)"}`);
+  if (n.rootSize || n.dockerSize) lines.push(`Disks: ${n.rootSize ? `${n.rootSize} disk` : "disk default (20g)"}, ${n.dockerSize ? `${n.dockerSize} Docker disk` : "Docker disk default (sandbox.disk.dockerVolume, 10g unless changed)"}`);
   if (n.kits.length) lines.push(`Kits: ${n.kits.join(", ")}`);
   if (n.template) lines.push(`Template: ${n.template}${n.pullNever ? " (local image, not pulled)" : ""}`);
   lines.push(`Shared skills: ${n.skills === "default" ? "sbx default (skills.defaultMode)" : n.skills}`);
@@ -222,6 +268,9 @@ export function planDuplicate(src, { name, workspace = null, rules = [], secrets
       afterCreate.push({ argv: ["--no-input", "policy", "allow", "network", "--sandbox", name, ...(protos.length ? ["--protocol", protos.join(",")] : []), r.resources.join(",")], text: `Allow ${r.resources.join(", ")}` });
     }
   }
+  notCopied.push("Disk sizes: sbx doesn't report them, so the copy gets sbx's defaults unless you set Disk or Docker disk below.");
+  // Observed with sbx 0.55: the snapshot (template save) holds the sandbox's own files, not its Docker disk.
+  notCopied.push("Docker inside the sandbox (its images, containers and volumes in /var/lib/docker): not copied, even with the filesystem snapshot. The copy starts with an empty Docker disk; pull or build images again, and export volume data you need first.");
   if (httpRules.length) notCopied.push(`HTTP method/path rules (${httpRules.length}): add them again under Network.`);
   notCopied.push("Global network rules aren't copied: they already apply to every sandbox.");
   const scoped = secrets.filter(s => s.scope === "sandbox" && s.sandbox === src.name);

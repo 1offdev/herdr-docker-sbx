@@ -32,7 +32,7 @@ import { TIMEOUTS } from "./platform.js";
 import { cleanForDisplay } from "./redact.js";
 import { envArgv, envOutcome } from "./sandboxenv.js";
 import { classifySbxError, parseList, sbxArgs } from "./sbx.js";
-import { createArgv, removeArgv, templateSaveArgv } from "./create.js";
+import { createArgv, createEnv, removeArgv, templateSaveArgv } from "./create.js";
 import * as CI from "./coreinstall.js";
 import { createCredentialWarning } from "./credentials.js";
 import { assessSshConfig, parseSshConfig, sshArgs } from "./ssh.js";
@@ -48,9 +48,9 @@ const fail = (code, extra = {}) => {
   return { ok: false, level: "error", text: d.title, diagnostic: d };
 };
 
-async function call(deps, tool, argv, timeout) {
+async function call(deps, tool, argv, timeout, env = null) {
   try {
-    const r = await deps[tool](argv, timeout);
+    const r = await (env && Object.keys(env).length ? deps[tool](argv, timeout, env) : deps[tool](argv, timeout));
     return { ...r, code: r?.code ?? 1, stdout: r?.stdout ?? "", stderr: r?.stderr ?? "" };
   } catch (error) {
     return { code: -1, stdout: "", stderr: String(error?.message ?? error), spawnError: classifySpawnError(tool, error) };
@@ -638,7 +638,7 @@ export async function create(deps, n, { afterCreate = [], snapshot = null } = {}
   }
   deps.progress(`Creating ${n.name} (sbx create; the first sandbox for an agent downloads its image)…`);
   deps.note(n.name, "create");
-  const r = await call(deps, "sbx", createArgv(n), TIMEOUTS.start);
+  const r = await call(deps, "sbx", createArgv(n), TIMEOUTS.start, createEnv(n));
   if (r.spawnError) return fail(r.spawnError);
   if (r.code !== 0) return fail(classifySbxError(r.stderr), { title: `sbx couldn't create ${n.name}`, detail: detailOf(r) });
   deps.progress(`Verifying that ${n.name} exists…`);
