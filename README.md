@@ -132,6 +132,16 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 - **Update codex… / Update claude…** run the agent's own updater inside that sandbox (`codex update`, `claude update`) after a confirmation, then read the version again.
 - Other agents, and newer kits, need a new sandbox; **How to update** explains this. The panel never removes a sandbox to update an agent, and conversation histories inside it aren't touched.
 
+**Git and GitHub** (in a sandbox's details): which GitHub servers the sandbox can sign in to, the name and email on its commits, and its git settings. Tokens and passwords are never shown.
+- **Set up access:** github.com or a GitHub Enterprise Server, for an existing sandbox here or for a new one in the New sandbox form. The token comes from this computer's GitHub CLI (`gh`), from sbx's prompt in a terminal, or from a 1Password or AWS reference.
+  - github.com uses Docker's built-in `github` secret.
+  - An Enterprise Server uses a custom secret for that host, a network rule for the host on port 443, a git credential helper and a `gh` sign-in inside the sandbox. Both `git` and `gh` hold only a stand-in; Docker's proxy replaces it with the token in requests to that host.
+  - The server needs a certificate this computer trusts, and the standard HTTPS port. `*.ghe.com` isn't supported yet.
+- **Test** signs in from inside the sandbox with the API, `gh` and `git` (on the project's remote).
+- **Name on commits** and **git settings** use `git config --global` inside the sandbox. The project's `.git/config` is shown but never changed.
+- A secret you made by hand for the same server keeps working next to this one.
+- Opening the details of a stopped sandbox doesn't start it. A change or a test does.
+
 **Secrets** (`sbx secret`): names, hosts and placeholders only. A value is typed in a terminal where sbx asks for it without echo; it never passes through Herdr or the panel.
 
 **MCP** (`sbx mcp`): register a remote or local server, load or unload it per sandbox, sign in (OAuth) in a terminal, remove (unloading it from running sandboxes first).

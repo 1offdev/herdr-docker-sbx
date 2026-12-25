@@ -73,6 +73,7 @@ export class CreateView {
     this.form = { mode: "create", inputs: this.newInputs(), agent: null, skills: "default", clone: false, readOnly: false, mcpMode: "dynamic", extra: [], book: new CheckBook(this.hostPlatform()), ws: wsInitial(), acknowledged: new Set(), errors: [], warnings: [], busy: null, plan: null, snapshot: false };
     this.section = "sandboxes";
     this.loadAgents(cx);
+    this.loadHostGit(cx);
     cx.notify();
   }
 
@@ -91,6 +92,7 @@ export class CreateView {
     this.form = { mode: "duplicate", source: row.name, loading: true, inputs: this.newInputs(), agent: null, skills: "default", clone: false, readOnly: false, mcpMode: "dynamic", extra: [], book: new CheckBook(this.hostPlatform()), ws: wsInitial(), acknowledged: new Set(), errors: [], warnings: [], busy: null, plan: null, snapshot: false };
     this.section = "sandboxes";
     this.loadAgents(cx);
+    this.loadHostGit(cx);
     cx.spawn(async cx => {
       const f = this.form;
       const json = async argv => { try { const r = await this.sbx(argv, TIMEOUTS.info); return r.code === 0 ? r.stdout : null; } catch { return null; } };
@@ -228,6 +230,9 @@ export class CreateView {
         if (tag) { snapshot = { source: f.source, tag }; n.template = tag; n.pullNever = true; }
         f.plan = plan;
       }
+      const git = await this.planFormGit(f, n.name);
+      if (this.form !== f) return;
+      if (git.errors.length) { f.busy = null; f.errors = git.errors.map(text => ({ field: "git", text })); cx.notify(); return; }
       const srcRow = snapshot ? (this.currentRows?.() ?? []).find(r => r.name === f.source) : null;
       const stopFirst = !!srcRow && srcRow.lifecycle !== "stopped";
       const summary = createSummary(n, { home: home() });
@@ -238,7 +243,7 @@ export class CreateView {
       f.busy = null; cx.notify();
       const yes = await this.confirm({
         title: f.mode === "duplicate" ? `Create ${n.name} from ${f.source}?` : `Create ${n.name}?`,
-        detail: [summary.join("\n"), ...(missing.length ? [`${missing.length === 1 ? "This folder doesn't exist yet. It's" : "These folders don't exist yet. They're"} created on this computer first, empty:\n${missing.map(w => safeText(w.host, { home: home(), max: 300 })).join("\n")}`] : []), ...dup, ...overridden, ...confirmWarn, ...otherWarn,
+        detail: [summary.join("\n"), ...(missing.length ? [`${missing.length === 1 ? "This folder doesn't exist yet. It's" : "These folders don't exist yet. They're"} created on this computer first, empty:\n${missing.map(w => safeText(w.host, { home: home(), max: 300 })).join("\n")}`] : []), ...dup, ...(git.lines.length ? [git.lines.join("\n")] : []), ...overridden, ...confirmWarn, ...otherWarn,
           ...(stopFirst ? [`${f.source} is ${srcRow.lifecycle}: Docker only snapshots a stopped sandbox, so it is stopped first (like Stop: ${srcRow.sessions?.working ? "agents working there are interrupted, " : ""}everything running in it ends). It isn't started again afterwards.`] : []),
           "sbx create starts the new sandbox (without opening an agent). It isn't added to Herdr; the next steps are offered afterwards."].join("\n\n"),
         confirmLabel: stopFirst ? "Stop source and create" : confirmWarn.length || overridden.length ? "Create anyway" : "Create",
@@ -269,10 +274,15 @@ export class CreateView {
       }
       const r = await lifecycle.create(deps, n, { afterCreate, snapshot });
       if (!r.ok) { f.busy = null; f.errors = [{ field: "result", text: r.text + (r.diagnostic?.detail ? ` ${r.diagnostic.detail}` : "") }]; this.errors.push({ at: Date.now(), text: `create ${n.name}: ${r.text}` }); cx.notify(); return; }
-      this.releaseForm();
+      let gitDone = null;
+      if (git.plan || git.identity) {
+        await this.refresh(cx); // the new row, for its project folder
+        gitDone = await this.applyFormGit(n.name, git, deps.progress);
+      }
+      if (this.form === f) this.releaseForm();
       const nowRunning = (this.sandboxes ?? []).find(x => x.name === n.name)?.status === "running" || /running/.test(r.text);
       const cred = r.credentials ? credentialAdvice({ ...r.credentials, sandbox: n.name }) : null;
-      this.results[n.name] = { ...r, kind: "create", at: Date.now(), details: cred ? cred.lines : r.details, next: [
+      this.results[n.name] = { ...r, kind: "create", at: Date.now(), ...(gitDone ? { level: gitDone.level === "success" ? r.level : "warning", text: r.text.replace(/ Next: |$/, m => ` ${gitDone.text}${m}`) } : {}), details: [...(cred ? cred.lines : r.details ?? []), ...(gitDone?.lines ?? [])], next: [
         ...(cred ? cred.actions.map(a => ({ ...a, terminal: true })) : []),
         ...(nowRunning ? [] : [{ id: "start", label: "Start" }]), { id: "register", label: "Add to Herdr" }, { id: "agent-flow", label: "Open agent" },
         { id: "shell-flow", label: "Open shell" }, { id: "docker-flow", label: "Open with sbx run" },
@@ -407,6 +417,7 @@ export class CreateView {
         .child(div().text_size(12).text_color(t.dim).child("Docker disk")).child(textInput(t, i.dockerSize, { width: 80, a11y: "Docker disk size, for example 30g (empty: sbx default)" })),
       { error: err("rootSize") ?? err("dockerSize"), hint: `Optional. Disk: the sandbox's own files, 20g by default. Docker disk: images, containers and volumes of Docker inside the sandbox (/var/lib/docker), 10g by default or your sandbox.disk.dockerVolume setting. Set only when creating: sbx can't resize an existing sandbox.${f.mode === "duplicate" ? " sbx doesn't report the source's sizes, so set them here if it ran out of room." : ""}` }));
     }
+    body.child(this.renderFormGit(t, f, err("git")));
     body.child(field(t, "f-skills", "Shared skills", h_flex().gap(4).children(SKILLS_MODES.map((m, k) => chip(t, `skills-${m}`, { default: "Default", readonly: "Read-only", readwrite: "Read-write", off: "Off" }[m], f.skills === m, (_e, cx) => { f.skills = m; cx.notify(); }, { position: k + 1, size: SKILLS_MODES.length }))),
       { hint: "Whether the sandbox sees the skills shared under Skills. Set once, at creation." }));
     body.child(field(t, "f-mcp", "MCP", v_flex().gap(4)

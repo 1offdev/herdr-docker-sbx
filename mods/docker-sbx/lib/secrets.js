@@ -18,6 +18,7 @@
 // variable only reaches sandboxes or sessions started afterwards (sbx says so when you set it).
 
 import { validSandboxName } from "./sbx.js";
+import { redactText } from "./redact.js";
 
 const asJson = t => (typeof t === "string" ? (t.trim() ? JSON.parse(t) : null) : t);
 
@@ -43,7 +44,7 @@ export function parseSecrets(text) {
     out.push({
       kind, label: kind === "registry" ? `registry ${s.registry ?? service}` : service, service, scope: scopeOf(s), sandbox: sandboxOf(s),
       hosts: Array.isArray(s.targets) ? s.targets.map(String) : s.registry ? [String(s.registry)] : [], env: s.env ?? s.env_var ?? null,
-      placeholder: null, source: s.source ?? s.kind ?? (s.oauth ? "oauth" : s.ref ? "reference" : s.command ? "command" : s.type ?? null),
+      placeholder: null, source: s.source ?? s.kind ?? (s.oauth ? "oauth" : s.ref ? "reference" : s.command ? "command" : null),
       allSandboxes: !!s.all_sandboxes, configured: true,
     });
   }
@@ -54,7 +55,10 @@ export function parseSecrets(text) {
       scope: scopeOf(s), sandbox: sandboxOf(s), hosts: Array.isArray(s.targets) ? s.targets.map(String) : [], env: s.env ?? null,
       // The placeholder is what the sandbox sees in place of the value; it isn't the secret.
       placeholder: typeof s.placeholder === "string" ? s.placeholder : null,
-      headers: Array.isArray(s.headers) ? s.headers.map(String) : null, source: s.source ?? (s.command ? "command" : s.ref ? "reference" : "value"),
+      headers: Array.isArray(s.headers) ? s.headers.map(String) : null,
+      // sbx 0.55: kind "command" with the command's text in `source`; neither field for a stored value.
+      source: s.kind ?? s.source ?? (s.command ? "command" : s.ref ? "reference" : "value"),
+      command: s.kind === "command" && typeof s.source === "string" ? redactText(s.source).slice(0, 400) : null,
       configured: true,
     });
   }
@@ -146,7 +150,7 @@ export function describeSecret(s) {
 export function removeSecretArgv(s) {
   if (s.scope === "sandbox" && s.sandbox && !validSandboxName(s.sandbox)) throw new Error("invalid sandbox name");
   if (s.kind === "custom") {
-    if (!/^[A-Za-z0-9._{}-]{4,128}$/.test(s.placeholder ?? "")) throw new Error("no placeholder");
+    if (!/^[A-Za-z0-9._{}+/=][A-Za-z0-9._{}+/=-]{3,255}$/.test(s.placeholder ?? "")) throw new Error("no placeholder");
     return ["--no-input", "secret", "rm", "--placeholder", s.placeholder, ...(s.scope === "sandbox" && s.sandbox ? ["--sandbox", s.sandbox] : []), "-f"];
   }
   if (s.kind === "registry") return ["--no-input", "secret", "rm", "--registry", s.hosts[0], ...(s.allSandboxes ? ["--all-sandboxes"] : []), "-f"];

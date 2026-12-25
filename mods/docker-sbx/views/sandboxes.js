@@ -123,7 +123,7 @@ export class SandboxesView {
       .role("list_item").accessibility_label(`${r.name}: ${LIFECYCLE_LABEL[r.lifecycle]}, ${r.registration.kind === "none" ? "not in Herdr" : `Herdr ${r.connection ?? r.registration.kind}`}`)
       .when(open, el => el.bg(t.raised))
       .hover(s => (open ? s : s.bg(t.hover)))
-      .on_click((_e, cx) => { this.expanded = open ? null : r.name; cx.notify(); })
+      .on_click((_e, cx) => { this.expanded = open ? null : r.name; this.gitTick(cx); cx.notify(); })
       .child(h_flex().items_center().gap(8).min_w(0)
         .children([this.selecting ? checkbox(t, `sel-${r.name}`, this.selected.has(r.name), (on, cx) => { const s = new Set(this.selected); on ? s.add(r.name) : s.delete(r.name); this.selected = s; cx.notify(); }, null, { a11y: `Select ${r.name}` }) : null].filter(Boolean))
         .child(dot(this.lifecycleColor(t, r.lifecycle), { pulse: r.lifecycle === "starting" || r.lifecycle === "stopping" }))
@@ -186,7 +186,10 @@ export class SandboxesView {
       .child(line("Sessions", this.sessionsText(r) ?? "none"))
       .child(line("Last used", r.lastUsedAt ? String(r.lastUsedAt).replace("T", " ").slice(0, 19) : null))
       .child(line("Created", r.createdAt ? String(r.createdAt).replace("T", " ").slice(0, 16) : null))
-      .child(h_flex().gap(6).items_center().pt(4).children(rowActions(r, this.caps, !!this.ops[r.name]).filter(a => a.id === "duplicate" || a.id === "delete").map(a =>
+      .child(this.renderGitSummary(t, r))
+      .child(h_flex().gap(6).items_center().pt(4)
+        .child(button(t, `git-${r.name}`, "Git and GitHub…", (_e, cx) => { cx.stop_propagation(); this.openGitPage(cx, r.name); }, { a11y: `Git and GitHub settings of ${r.name}` }))
+        .children(rowActions(r, this.caps, !!this.ops[r.name]).filter(a => a.id === "duplicate" || a.id === "delete").map(a =>
         button(t, `${a.id}-${r.name}`, a.label, (_e, cx) => { cx.stop_propagation(); this.rowAction(cx, r, a.id); }, { kind: a.id === "delete" ? "danger" : "secondary", disabled: !a.enabled, tooltip: a.reason, a11y: `${a.label.replace("…", "")} ${r.name}` }))))
       .children([r.lifecycle === "running" ? h_flex().gap(8).items_center().pt(4)
         .child(button(t, `check-signin-${r.name}`, "Check sign-in state", (_e, cx) => { cx.stop_propagation(); this.act(cx, r.name, "check-signin", r); }, { kind: "ghost", a11y: `Check the agent sign-in state inside ${r.name}` }))

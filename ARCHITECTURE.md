@@ -14,13 +14,14 @@ mods/docker-sbx/
   ui.js                         buttons, badges, chips, dots, spinner, cards, fields in Herdr's style
   sandbox.svg                   the button's glyph (tinted with the theme)
   views/*.js                    sections mixed into the panel: sandboxes, create, network, secrets,
-                                mcp, skills, settings, diagnostics, ports, agents; button (props
+                                mcp, skills, settings, diagnostics, ports, agents, git; button (props
                                 {part: "button"} floating, {part: "toolbar"} in the tab bar); popup
                                 (approval popup, {part: "approval"})
   lib/version.js                VERSION
   lib/create.js, paths.js, bulk.js, settings.js   create/duplicate/delete plans, mount checks, bulk ops (pure)
   lib/policy.js                 sbx policy: rules, log grouping, approvals, check               (pure)
   lib/secrets.js                sbx secret: list, argv (values never in argv), output cleaning  (pure)
+  lib/git.js                    GitHub access plans, the in-sandbox git script, redacted settings (pure)
   lib/mcp.js                    sbx mcp: list, inspect (redacted), add/load/unload/rm argv      (pure)
   lib/skills.js                 sbx skills + git preview/ls-remote argv, sources.json           (pure)
   lib/toolbar.js                the button in personal layouts: tab-bar row or floating          (pure)

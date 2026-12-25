@@ -20,7 +20,7 @@ export function toolFolders(platform, env, home, join) {
     const programs = join(local, "Programs");
     const system = env.SystemRoot || env.windir || "C:\\Windows";
     return [join(programs, "herdr-app"), join(programs, "herdr-core"), join(local, "DockerSandboxes", "bin"),
-      join(system, "System32", "OpenSSH")];
+      join(system, "System32", "OpenSSH"), join(env.ProgramFiles || "C:\\Program Files", "GitHub CLI")];
   }
   if (platform === "darwin") {
     return [join(home, ".local", "bin"), join(home, ".docker", "bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];

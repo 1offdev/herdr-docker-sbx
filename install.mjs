@@ -128,7 +128,7 @@ async function installFiles() {
 
 // The desktop launch PATH can be shorter than a shell's: record where the tools are.
 function recordTools() {
-  const found = Object.fromEntries(["hc", "herdr-app", "sbx", "ssh", "git"].map(t => [t, findExecutable(t)]));
+  const found = Object.fromEntries(["hc", "herdr-app", "sbx", "ssh", "git", "gh"].map(t => [t, findExecutable(t)]));
   const folder = path.join(appHome, "data", mod);
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, "tools.json"), JSON.stringify({ node: process.execPath, ...found }, null, 2) + "\n");

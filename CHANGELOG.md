@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 (2026-12-25)
+**New: GitHub access for a sandbox, on github.com or your own GitHub Enterprise Server.** Open a sandbox's details and choose **Git and GitHub…**, or pick a server under **Git and GitHub** when creating or duplicating a sandbox.
+- It offers the servers this computer's GitHub CLI (`gh`) is signed in to. sbx asks `gh` for the token when it needs it, so there is no copy to renew. You can also type a token into sbx's own prompt in a terminal, or use a 1Password or AWS reference.
+- The sandbox never holds the token. It sends a stand-in, and Docker's proxy puts the token into requests to that server only.
+- For an Enterprise Server the panel also adds the network rule for that host (after you confirm) and signs in both `git` and `gh` inside the sandbox.
+- Repositories cloned with SSH addresses (`git@server:…`) can use HTTPS inside the sandbox. The project's own files aren't changed.
+- **Test** signs in from inside the sandbox and says what works. **Remove…** takes the access out again.
+
+**New: git settings of a sandbox.**
+- A sandbox's details show its GitHub servers, the name and email on commits, and its git settings. Tokens and passwords are never shown, including ones inside addresses or headers.
+- Set the name and email for commits (or copy this computer's), and add, change or remove git settings inside the sandbox. Your own git settings and the project's don't change.
+- Opening the details never starts a stopped sandbox.
+
+**Fixed:**
+- Secrets: a custom secret whose placeholder contains `+`, `/` or `=` can be removed from the panel.
+- Secrets: a custom secret that comes from a command says so, instead of showing the command's text.
+
 ## 0.4.5 (2026-12-25)
 **New: answer network approvals right in the notification.** With **Notification** on (Network › Approvals), a new request opens a small window at the bottom right with the same choices as the Approvals tab:
 - **Allow…** asks once more in the window, then allows that host and port for that sandbox only.

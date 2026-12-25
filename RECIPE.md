@@ -38,10 +38,10 @@ A Herdr Desktop panel, opened from the command palette (or an optional button ne
 
 ## Built from
 - `mods/docker-sbx/main.js` (view) and `ui.js`.
-- `views/` (sandboxes, create, network, ports, agents, secrets, mcp, skills, settings, diagnostics, button, popup), mixed into the panel.
-- `lib/` (pure, tested): sbx, hc, ssh, caps, model, lifecycle, external, agents, authprobe, sandboxenv, shortcut, toolbar, diagnose, redact, platform, create, paths, bulk, settings, policy, secrets, mcp, skills, wsform, credentials, netfilter, ports, agentversion, attention, popup.
+- `views/` (sandboxes, create, network, ports, agents, secrets, mcp, skills, settings, diagnostics, git, button, popup), mixed into the panel.
+- `lib/` (pure, tested): sbx, hc, ssh, caps, model, lifecycle, external, agents, authprobe, sandboxenv, shortcut, toolbar, diagnose, redact, platform, create, paths, bulk, settings, policy, secrets, mcp, skills, wsform, credentials, netfilter, ports, agentversion, attention, popup, git.
 - `herdr`: `exec`, `hc`, `readTextFile`, `writeTextFile` (layouts, on request), `shared`/`setShared`, `layouts`, `keys`, `knownAgents`, `spaces`, `agents`, `terminals`, `run` (`space.new`, `tab.new`, `agent.focus`, `pane.focus`), `openOverlay`, `cx.open_url`, `cx.write_to_clipboard`, `nextCommand`, `notify`, `localStorage`.
-- Programs: `sbx`, `hc`, `ssh`, `git` (optional: skill previews and update checks), `curl` (optional: agent kit versions).
+- Programs: `sbx`, `hc`, `ssh`, `git` (optional: skill previews and update checks, this computer's commit identity), `gh` (optional: which GitHub servers you are signed in to; sbx runs it for the token), `curl` (optional: agent kit versions).
 
 ## Watch out
 - The desktop launch PATH may not contain `sbx` or `hc`. The installer records their paths in `data/docker-sbx/tools.json`.

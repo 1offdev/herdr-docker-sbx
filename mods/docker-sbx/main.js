@@ -46,6 +46,7 @@ import { ButtonView } from "./views/button.js";
 import { PopupView } from "./views/popup.js";
 import { PortsView } from "./views/ports.js";
 import { AgentsView } from "./views/agents.js";
+import { GitView, pendingGit } from "./views/git.js";
 import { approvalCounts } from "./lib/netfilter.js";
 
 const MOD = "docker-sbx";
@@ -99,6 +100,9 @@ export default class DockerSandboxes extends View {
     this.selected = new Set();   // sandbox names for bulk actions
     this.bulk = null;            // {action, running, index, total, current, results, failed, cancel}
     this.form = null;            // New sandbox / Duplicate (views/create.js)
+    this.gitPage = null;         // Git and GitHub of one sandbox (views/git.js)
+    this.gits = {};              // sandbox → what git and GitHub are set to (redacted)
+    this.hostGit = null;         // this computer's gh accounts and git identity
     this.loadSettings();
     this.ensureSettingsInputs();  // InputStates: init only (see above)
     this.width = 900;
@@ -127,10 +131,13 @@ export default class DockerSandboxes extends View {
     this.daemon = null;
     this.copied = false;
     this.bootQueue = Promise.resolve();
+    // A GitHub token was being typed in a terminal: back to that sandbox's page, which goes on.
+    if (pendingGit() && !fromAlert && !pendingSecret()) this.openGitPage(null, pendingGit().name);
     if (checking()) return;
 
     cx.spawn(async cx => {
       await this.loadHostInfo();
+      if (this.gitPage) this.loadHostGit(cx);
       cx.notify();
       await this.refresh(cx);
       await this.detect(cx);
@@ -155,6 +162,7 @@ export default class DockerSandboxes extends View {
       if (window()?.visible === false) return;
       this.networkTick?.(cx);
       this.secretsTick?.(cx);
+      this.gitTick?.(cx);
     });
   }
 
@@ -626,16 +634,17 @@ export default class DockerSandboxes extends View {
       .on_key_down((e, cx) => {
         // "/" jumps to search only on the sandbox list, where search is the only text field
         // (elsewhere it would swallow slashes typed into paths and hosts).
-        if (e.key === "/" && !this.searchFocused && this.section === "sandboxes" && !this.form) { this.search.focus(); cx.stop_propagation(); }
+        if (e.key === "/" && !this.searchFocused && this.section === "sandboxes" && !this.form && !this.gitPage) { this.search.focus(); cx.stop_propagation(); }
         else if (e.key === "escape") {
           if (this.form) { this.releaseForm(); cx.notify(); cx.stop_propagation(); }
+          else if (this.gitPage) { this.releaseGitPage(); cx.notify(); cx.stop_propagation(); }
           else if (this.query) { this.search.set_value(""); this.query = ""; cx.notify(); cx.stop_propagation(); }
           else if (p.overlay) closeOverlay(p.overlay);
         }
       })
       .children([
         this.renderHeader(t, rows, cx, p),
-        this.section === "sandboxes" && !this.form ? this.renderToolbar(t, narrow) : null,
+        this.section === "sandboxes" && !this.form && !this.gitPage ? this.renderToolbar(t, narrow) : null,
         this.renderBanners(t, cx),
         this.renderSection(t, rows, stale, narrow, cx),
         this.renderFooter(t),
@@ -662,7 +671,7 @@ export default class DockerSandboxes extends View {
   }
 
   renderSection(t, rows, stale, narrow, cx) {
-    if (this.section === "sandboxes") return this.form ? this.renderForm(t, cx) : this.renderList(t, rows, stale, narrow, cx);
+    if (this.section === "sandboxes") return this.form ? this.renderForm(t, cx) : this.gitPage ? this.renderGitPage(t) : this.renderList(t, rows, stale, narrow, cx);
     const sec = SECTIONS.find(x => x.id === this.section);
     return sec && typeof this[sec.render] === "function" ? this[sec.render](t, rows, stale, cx) : this.renderList(t, rows, stale, narrow, cx);
   }
@@ -719,6 +728,6 @@ export default class DockerSandboxes extends View {
 }
 
 // The section views add their methods to the panel (each file draws one section; state stays here).
-for (const V of [SandboxesView, CreateView, SettingsView, DiagnosticsView, NetworkView, SecretsView, McpView, SkillsView, ButtonView, PopupView, PortsView, AgentsView]) {
+for (const V of [SandboxesView, CreateView, SettingsView, DiagnosticsView, NetworkView, SecretsView, McpView, SkillsView, ButtonView, PopupView, PortsView, AgentsView, GitView]) {
   for (const k of Object.getOwnPropertyNames(V.prototype)) if (k !== "constructor") DockerSandboxes.prototype[k] = V.prototype[k];
 }
