@@ -145,9 +145,18 @@ The panel has eight sections: **Sandboxes**, **Network**, **Ports**, **Agents**,
 - **Floating instead…** keeps the older floating button.
 - The button opens the panel and shows the exact number of waiting approvals, minus ignored ones.
 
-**Network approval alerts.** Settings → Network approval alerts (also at the top of Network → Approvals) can play Herdr's "needs you" sound and/or show a notification when a sandbox asks for a destination that needs your approval. Both are off by default. Ignored requests never alert. Clicking the notification opens Network → Approvals. Alerts come from the button's checks (every 15 s while alerts are on) or from the open panel, so add the button to your layout if you want alerts while the panel is closed.
 - **Remove** restores the layout. "Show Docker Sandboxes shortcut" hides it everywhere without editing layouts.
 - The command palette entry and the optional keyboard shortcut stay.
+
+**Network approval alerts.** Settings → Network approval alerts (also at the top of Network → Approvals) can play Herdr's "needs you" sound and/or show a notification when a sandbox asks for a destination that needs your approval. Both are off by default. Ignored requests never alert. Alerts come from the button's checks (every 15 s while alerts are on) or from the open panel, so add the button to your layout if you want alerts while the panel is closed.
+
+The notification is a small window at the bottom right where you can answer right away:
+- **Allow…**, **Dismiss** and **Always ignore…** do the same as in Network → Approvals. Allow and Always ignore ask once more.
+- **View site** opens the destination's front page in your browser, on this computer and outside the sandbox. It answers nothing. It isn't offered for UDP or ports a browser can't open.
+- **Ask what it's for** sends the agent in that sandbox a message asking about the request. Its answer appears in its terminal; **Show agent** goes there.
+- **Tell … it was allowed** (in the Allow step, remembered) tells the agent to try again.
+- Messages go only to agents Herdr shows a status for, never into a shell or an agent that is waiting for your answer. Agents opened with **Open with sbx run** can't be messaged.
+- It never takes the keyboard. Closing it leaves the request waiting in Network → Approvals.
 
 **New sandboxes without credentials.** If Docker holds no credential for the agent (for example no OpenAI secret for Codex), sbx creates the sandbox and the agent starts **signed out**. The panel shows sbx's warning with buttons for `sbx secret set openai --oauth` and `sbx secret set openai`, which open sbx's own prompt in a terminal. You can also sign in inside the agent. It is unrelated to Docker's environment in Herdr (above). A credential added later doesn't sign in an agent that is already running: open a new session, and if it still asks, sign in in the agent.
 

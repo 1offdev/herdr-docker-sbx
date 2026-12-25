@@ -107,6 +107,19 @@ export function normalizeIgnore(raw) {
 
 export const ignoreKey = e => [e.host, e.port ?? "*", e.protocol ?? "*", e.sandbox ?? "*"].join("|");
 
+/**
+ * What a copy of the panel changed (before → next), applied to the list now stored: the panel and the
+ * approval popup both write it, and neither may undo the other's entries.
+ */
+export function mergeIgnore(before, next, stored) {
+  const keys = l => new Set((l ?? []).map(ignoreKey));
+  const had = keys(before), has = keys(next);
+  return normalizeIgnore([
+    ...(stored ?? []).filter(e => has.has(ignoreKey(e)) || !had.has(ignoreKey(e))),
+    ...(next ?? []).filter(e => !had.has(ignoreKey(e))),
+  ]);
+}
+
 /** Whether an entry covers a destination. Unknown protocol on the request matches only "any". */
 export function ignoreMatches(e, t) {
   if (!e || !t || !hostCovers(e.host, t.host)) return false;

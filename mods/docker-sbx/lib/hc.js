@@ -14,6 +14,13 @@ const machineName = m => {
   return m;
 };
 
+// A terminal on an added machine: `machine/t7`.
+const terminalAddress = a => {
+  const m = /^([^/]+)\/(t[0-9a-z]{1,15})$/.exec(typeof a === "string" ? a : "");
+  if (!m) throw new Error("Not a terminal on a machine.");
+  return `${machineName(m[1])}/${m[2]}`;
+};
+
 export const hcArgs = {
   version: () => ["--version"],
   help: path => [...path, "--help"],
@@ -40,6 +47,13 @@ export const hcArgs = {
   },
   remove: m => ["machine", "rm", "--json", machineName(m)],
   update: m => ["machine", "update", "--json", machineName(m)],
+  // One terminal's state, and text for the program in it (paste + Enter); lib/popup.js says when.
+  get: address => ["get", "--json", terminalAddress(address)],
+  send: (address, text, ifStatus = null) => {
+    if (typeof text !== "string" || !text || text.length > 2000 || /^[-\s]|[\x00-\x1f\x7f]/.test(text)) throw new Error("Not a valid message.");
+    if (ifStatus !== null && ifStatus !== "idle" && ifStatus !== "working") throw new Error("Not a state hc send accepts.");
+    return ["send", "--json", ...(ifStatus ? ["--if", ifStatus] : []), terminalAddress(address), text];
+  },
   // Interactive (a password or code): run in a Herdr terminal, never silently.
   login: m => ["machine", "login", machineName(m)],
 };
@@ -69,6 +83,13 @@ export function parseTerminals(text) {
   const data = parse(text);
   const rows = Array.isArray(data?.terminals) ? data.terminals : Array.isArray(data) ? data : [];
   return rows.filter(t => t && typeof t.address === "string");
+}
+
+/** `hc get --json` → the state its program reports (idle, working, done, blocked, error), or null. */
+export function parseTerminalState(text) {
+  const s = parse(text)?.status;
+  const w = typeof s === "string" ? s : s?.state;
+  return typeof w === "string" && w ? w : null;
 }
 
 /** Terminals whose address is on machine `m` (`m/t7`). */

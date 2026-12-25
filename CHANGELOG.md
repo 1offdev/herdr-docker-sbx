@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.5 (2026-12-25)
+**New: answer network approvals right in the notification.** With **Notification** on (Network › Approvals), a new request opens a small window at the bottom right with the same choices as the Approvals tab:
+- **Allow…** asks once more in the window, then allows that host and port for that sandbox only.
+- **Dismiss** keeps it blocked. Docker asks again the next time the sandbox tries.
+- **Always ignore…** stops asking, for this sandbox, every sandbox or the whole domain. It stays blocked, and you can undo it in Network › Approvals › Ignore list.
+
+- **View site** opens the destination in your browser on this computer, so you can look at it before deciding. The sandbox stays blocked.
+
+**New: talk to the agent about a request.**
+- **Ask what it's for** sends the agent in that sandbox a message asking what the request is for and whether it needs it. The answer appears in the agent's terminal; **Show agent** takes you there.
+- **Tell … it was allowed**, when you choose Allow, tells the agent to try again. The window remembers whether you want this.
+- With several agents in the sandbox you choose which one. An agent that is waiting for your answer to a question of its own is never written to.
+
+The window never takes the keyboard, steps through several requests, and stays until you answer or close it. Closing it leaves the request in Network › Approvals, which works as before.
+
+**Changed:** the ignore list and the alert switches are saved change by change, so the panel and the window can't undo each other's changes.
+
 ## 0.4.4 (2026-12-16)
 **New: disk sizes for new sandboxes and copies** (macOS and Linux). New sandbox and Duplicate have an optional **Disks** row:
 - **Disk:** the sandbox's own files, 20g by default (`DOCKER_SANDBOXES_ROOT_SIZE`).

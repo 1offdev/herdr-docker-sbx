@@ -7,11 +7,11 @@ import { parseApprovals } from "../mods/docker-sbx/lib/policy.js";
 const ap = (id, title = `${id}.example.com:443`, sandbox = "s1") => ({ id: `network:${id}`, title, sandbox, options: [] });
 
 test("prefs file: missing, malformed and valid text", () => {
-  assert.deepEqual(A.parseNetPrefs(null), { found: false, ignore: [], alerts: { chime: false, toast: false } });
+  assert.deepEqual(A.parseNetPrefs(null), { found: false, ignore: [], alerts: { chime: false, toast: false, tellAgent: true } });
   assert.equal(A.parseNetPrefs("{nope").found, false);
   assert.equal(A.parseNetPrefs("[]").found, false);
   const p = A.parseNetPrefs(JSON.stringify({ version: 1, ignore: "x", alerts: { chime: "yes", toast: true } }));
-  assert.deepEqual(p, { found: true, ignore: [], alerts: { chime: false, toast: true } });
+  assert.deepEqual(p, { found: true, ignore: [], alerts: { chime: false, toast: true, tellAgent: true } });
 });
 
 test("prefs file: round trip keeps the ignore list and alerts", () => {
@@ -19,7 +19,8 @@ test("prefs file: round trip keeps the ignore list and alerts", () => {
   const text = A.formatNetPrefs({ ignore, alerts: { chime: true } });
   const back = A.parseNetPrefs(text);
   assert.equal(back.found, true);
-  assert.deepEqual(back.alerts, { chime: true, toast: false });
+  assert.deepEqual(back.alerts, { chime: true, toast: false, tellAgent: true });
+  assert.equal(A.parseNetPrefs(A.formatNetPrefs({ alerts: { tellAgent: false } })).alerts.tellAgent, false, "turning it off is remembered");
   assert.equal(back.ignore.length, 1);
   assert.equal(back.ignore[0].host, "telemetry.example.com");
   assert.equal(A.formatNetPrefs(back), text, "stable: rewriting an unchanged file changes nothing");

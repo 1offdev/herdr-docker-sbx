@@ -3,7 +3,8 @@
 // It opens the panel and shows how many network approvals wait. It checks sbx gently (every 30 s,
 // only while the window is shown and the button isn't hidden); the panel shares fresher counts.
 // With network alerts on (lib/attention.js), it checks every 15 s, also while hidden, and the copy
-// that first sees a new approval plays Herdr's "needs you" sound and/or posts a notification.
+// that first sees a new approval plays Herdr's "needs you" sound and/or opens the approval popup
+// (views/popup.js).
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { appHome, checking, exec, notify, playSound, readTextFile, run, setShared, shared, theme, window } from "herdr";
@@ -56,7 +57,7 @@ export class ButtonView {
 
   /**
    * Pending approvals that aren't ignored: updates the badge everywhere and, for ones not seen
-   * before, plays the sound and/or posts the notification the person turned on. Shared state
+   * before, plays the sound and/or opens the popup the person turned on. Shared state
    * records what was seen, so one copy alerts once however many copies and windows there are.
    */
   noteApprovals(visible, alerts = {}) {
@@ -69,8 +70,8 @@ export class ButtonView {
   alertApprovals(fresh, pending, alerts) {
     const clean = fresh.map(a => ({ ...a, title: cleanForDisplay(a.title, 120), sandbox: a.sandbox ? cleanForDisplay(String(a.sandbox), 80) : null }));
     if (alerts.chime) this.chime();
-    if (alerts.toast) {
-      const m = alertMessage(clean, pending);
+    if (alerts.toast && !this.openApprovalPopup({ first: fresh[0].id })) {
+      const m = alertMessage(clean, pending); // no popup: Herdr's own notification, a click opens the panel
       if (m) {
         setShared(OPEN_NETWORK_KEY, true);
         try { notify({ ...m, level: "warning", timeout: 30_000, action: { name: "mod.open", args: { name: "docker-sbx" } } }); } catch { /* no toast */ }

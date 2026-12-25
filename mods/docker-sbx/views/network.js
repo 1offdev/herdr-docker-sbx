@@ -13,7 +13,7 @@ import {
 } from "../lib/policy.js";
 import {
   approvalCounts, approvalTarget, activityTarget, checkIgnoreHost, clearHistory, describeIgnore, filterRules, ignoredBy, ignoreChoices, ignoreKey,
-  ignorePreview, IGNORE_KEY, makeIgnore, normalizeIgnore, restoreHistory, splitApprovals, undoClear,
+  ignorePreview, IGNORE_KEY, makeIgnore, mergeIgnore, normalizeIgnore, restoreHistory, splitApprovals, undoClear,
 } from "../lib/netfilter.js";
 import { TIMEOUTS } from "../lib/platform.js";
 import { DEFAULT_ALERTS, formatNetPrefs, netPrefsPath, parseNetPrefs } from "../lib/attention.js";
@@ -68,11 +68,9 @@ export class NetworkView {
     const path = netPrefsPath(appHome());
     const text = await readTextFile(path).catch(() => null);
     const prefs = parseNetPrefs(text);
-    if (prefs.found) {
-      n.ignore = prefs.ignore;
-      n.alerts = prefs.alerts;
-      localStorage.setItem(IGNORE_KEY, JSON.stringify(n.ignore));
-    } else {
+    if (n.saving) return; // our own change is on its way: it takes over the stored result
+    if (prefs.found) this.takeNetPrefs(prefs);
+    else {
       await writeTextFile(path, formatNetPrefs({ ignore: n.ignore, alerts: n.alerts }), text).catch(() => null);
     }
     n.prefsLoaded = true;
@@ -80,20 +78,51 @@ export class NetworkView {
     cx?.notify();
   }
 
-  /** Writes the ignore list and alert switches to the shared file (re-read first: it may have changed). */
-  async saveNetPrefs() {
+  /**
+   * Changes the shared file: `change` gets what it holds now ({ignore, alerts}) and returns what it
+   * should hold. The panel and the approval popup both write it, so each applies only its own change.
+   * One at a time; this copy takes over the stored result once its last change is written.
+   */
+  saveNetPrefs(change, cx) {
     const n = this.netState();
-    const path = netPrefsPath(appHome());
-    const cur = await readTextFile(path).catch(() => null);
-    const next = formatNetPrefs({ ignore: n.ignore, alerts: n.alerts });
-    if (cur !== next) await writeTextFile(path, next, cur);
+    n.saving = (n.saving ?? 0) + 1;
+    const before = n.saveQueue ?? Promise.resolve();
+    let release;
+    n.saveQueue = new Promise(r => (release = r));
+    // From a click: its cx isn't valid after an await, so the work runs in cx.spawn.
+    cx.spawn(async cx => {
+      await before;
+      const path = netPrefsPath(appHome());
+      let stored = null;
+      try {
+        for (let tries = 0; !stored; tries++) {
+          const cur = await readTextFile(path).catch(() => null);
+          const prefs = parseNetPrefs(cur);
+          const text = formatNetPrefs(change(prefs.found ? prefs : { ignore: n.ignore, alerts: n.alerts }));
+          try { if (cur !== text) await writeTextFile(path, text, cur); stored = parseNetPrefs(text); }
+          catch (e) { if (tries >= 2) throw e; } // changed since it was read: read it again
+        }
+      } catch (e) { n.prefsError = cleanForDisplay(String(e?.message ?? e), 200); }
+      if (--n.saving === 0 && stored) this.takeNetPrefs(stored);
+      release();
+      cx.notify();
+    });
+  }
+
+  takeNetPrefs(prefs) {
+    const n = this.netState();
+    n.ignore = prefs.ignore;
+    n.alerts = prefs.alerts;
+    localStorage.setItem(IGNORE_KEY, JSON.stringify(n.ignore));
   }
 
   saveIgnore(list, cx) {
     const n = this.netState();
-    n.ignore = normalizeIgnore(list);
+    const before = n.ignore;
+    const next = n.ignore = normalizeIgnore(list);
     localStorage.setItem(IGNORE_KEY, JSON.stringify(n.ignore));
-    this.saveNetPrefs().catch(e => { n.prefsError = cleanForDisplay(String(e?.message ?? e), 200); cx?.notify(); });
+    n.prefsError = null;
+    this.saveNetPrefs(p => ({ ...p, ignore: mergeIgnore(before, next, p.ignore) }), cx);
     this.applyBadge?.(approvalCounts(n.approvals, n.ignore).pending);
     cx?.notify();
   }
@@ -102,7 +131,7 @@ export class NetworkView {
     const n = this.netState();
     n.alerts = { ...n.alerts, ...change };
     n.prefsError = null;
-    this.saveNetPrefs().catch(e => { n.prefsError = cleanForDisplay(String(e?.message ?? e), 200); cx?.notify(); });
+    this.saveNetPrefs(p => ({ ...p, alerts: { ...p.alerts, ...change } }), cx);
     cx?.notify();
   }
 
@@ -122,11 +151,16 @@ export class NetworkView {
         confirmLabel: "Ignore", danger: entry.kind === "multi" || (!entry.sandbox && !entry.port),
       });
       if (!yes) return;
-      this.saveIgnore([...n.ignore.filter(e => ignoreKey(e) !== ignoreKey(entry)), { ...entry, id: null, createdAt: Date.now() }], cx);
+      this.putIgnore(entry, cx);
       n.igChoose = null;
       n.igResult = { ok: true, text: `Ignoring ${describeIgnore(entry)}. Nothing changed in Docker.` };
       cx.notify();
     });
+  }
+
+  putIgnore(entry, cx) {
+    const n = this.netState();
+    this.saveIgnore([...n.ignore.filter(e => ignoreKey(e) !== ignoreKey(entry)), { ...entry, id: null, createdAt: Date.now() }], cx);
   }
 
   removeIgnore(cx, e) {
@@ -231,7 +265,7 @@ export class NetworkView {
     const n = this.netState();
     n.lastApprovals = Date.now();
     if (this.caps.approvals?.available === false) return;
-    if (!n.prefsLoaded) await this.loadNetPrefs(); // the shared ignore list and alerts first
+    await this.loadNetPrefs(); // the shared ignore list and alerts first (another copy may have changed them)
     try {
       const r = await this.sbx(["--no-input", "policy", "approval", "ls", "--json"], TIMEOUTS.list);
       if (r.code !== 0) n.approvalsError = cleanForDisplay(r.stderr || r.stdout, 300);
@@ -526,24 +560,32 @@ export class NetworkView {
       const n = this.netState();
       const yes = await this.confirm({ title: `${o.label}: ${a.title || a.id}?`, detail: optionMeaning(o.id, a), confirmLabel: o.label });
       if (!yes) return;
-      try {
-        const r = await this.sbx(respondArgv(a, o.id), TIMEOUTS.info);
-        await this.loadApprovals(cx);
-        const still = n.approvals.some(x => x.id === a.id);
-        let verified = "";
-        if (r.code === 0 && o.id === "allow") {
-          const l = await this.sbx(["--no-input", "policy", "ls", "--created-via", "approval", "--json"], TIMEOUTS.list).catch(() => null);
-          try {
-            const rule = l?.code === 0 ? parsePolicy(l.stdout).rules.find(x => x.resources.includes(a.title) && (!a.sandbox || x.sandbox === a.sandbox)) : null;
-            verified = rule ? ` Docker added a rule allowing ${a.title} for ${rule.sandbox ?? "the sandbox"} (see Rules). Retry the request in the sandbox.` : " The rule it should add isn't listed yet; check Rules.";
-          } catch { verified = ""; }
-        }
-        n.approvalResult = r.code !== 0 ? { ok: false, text: `sbx refused: ${cleanForDisplay(r.stderr || r.stdout, 300)}` }
-          : still ? { ok: false, text: "sbx answered, but the approval is still pending." }
-          : { ok: true, text: `${o.label}: done.${verified}` };
-      } catch (e) { n.approvalResult = { ok: false, text: cleanForDisplay(String(e?.message ?? e), 200) }; }
+      const r = await this.answerApproval(cx, a, o);
+      n.approvalResult = { ok: r.ok, text: `${r.text}${r.ruleText}` };
       cx.notify();
     });
+  }
+
+  /**
+   * Answers an approval in Docker and checks the queue and, for Allow, the rule (the tab and the popup).
+   * → { ok, text, rule: whether the new allow rule is listed (null: not an allow, or unknown), ruleText }
+   */
+  async answerApproval(cx, a, o) {
+    const n = this.netState();
+    const no = text => ({ ok: false, text, rule: null, ruleText: "" });
+    try {
+      const r = await this.sbx(respondArgv(a, o.id), TIMEOUTS.info);
+      await this.loadApprovals(cx);
+      if (r.code !== 0) return no(`sbx refused: ${cleanForDisplay(r.stderr || r.stdout, 300)}`);
+      if (n.approvals.some(x => x.id === a.id)) return no("sbx answered, but the approval is still pending.");
+      const done = { ok: true, text: `${o.label}: done.`, rule: null, ruleText: "" };
+      if (o.id !== "allow") return done;
+      const l = await this.sbx(["--no-input", "policy", "ls", "--created-via", "approval", "--json"], TIMEOUTS.list).catch(() => null);
+      try {
+        const rule = l?.code === 0 ? parsePolicy(l.stdout).rules.find(x => x.resources.includes(a.title) && (!a.sandbox || x.sandbox === a.sandbox)) : null;
+        return { ...done, rule: !!rule, ruleText: rule ? ` Docker added a rule allowing ${a.title} for ${rule.sandbox ?? "the sandbox"} (see Rules). Retry the request in the sandbox.` : " The rule it should add isn't listed yet; check Rules." };
+      } catch { return done; }
+    } catch (e) { return no(cleanForDisplay(String(e?.message ?? e), 200)); }
   }
 
   renderCheck(t, body, n) {

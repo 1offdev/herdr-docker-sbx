@@ -147,8 +147,8 @@ export class SettingsView {
       checkbox(t, "alert-chime", a.chime === true, (on, cx) => this.setAlerts({ chime: on }, cx), "Play a sound", { a11y: "Play a sound when a network approval is waiting" }),
       div().text_size(11).text_color(t.dim).child("Herdr's \"needs you\" sound (Settings › Alerts). Silent while Herdr's sounds are off."),
       checkbox(t, "alert-toast", a.toast === true, (on, cx) => this.setAlerts({ toast: on }, cx), "Show a notification", { a11y: "Show a notification when a network approval is waiting" }),
-      div().text_size(11).text_color(t.dim).child("Names the destination and sandbox. Click it to open this panel on Network."),
-      h_flex().gap(6).child(button(t, "alert-try", "Try it", () => this.alertApprovals([{ id: "example", title: "api.example.com:443", sandbox: "example-sandbox" }], 1, { chime: true, toast: true }), { kind: "ghost", tooltip: "Plays the sound and shows an example notification" })),
+      div().text_size(11).text_color(t.dim).child("A small window at the bottom right with the same choices as Network › Approvals. It can also ask the sandbox's agent what a request is for, and tell it when you allow one. It stays until you answer or close it."),
+      h_flex().gap(6).child(button(t, "alert-try", "Try it", () => { this.chime(); this.openApprovalPopup({ example: true }); }, { kind: "ghost", tooltip: "Plays the sound and shows an example that changes nothing" })),
       ...(n.prefsError ? [statusLine(t, "alert-error", "error", `Couldn't save: ${n.prefsError}`)] : []),
     ]);
   }

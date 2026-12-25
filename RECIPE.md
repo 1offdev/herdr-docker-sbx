@@ -31,14 +31,15 @@ A Herdr Desktop panel, opened from the command palette (or an optional button ne
 - The button is a copy of the mod with `props: {part: "toolbar"}`. It is added only on request, and only to a layout the person owns or a duplicate. The layout's tab block is wrapped in a row with a 40 px block beside it (left on Windows/Linux, right on macOS). `props: {part: "button"}` in a floating block remains an option.
 - **Ports:** `sbx port ls <each sandbox> --json` (never starts one). Publishing goes to running sandboxes only, bound to 127.0.0.1 unless another address is confirmed. Open uses `cx.open_url`.
 - **Agents:** `sbx inspect` kit digests matched to Docker Hub's tags (`curl`, on request). The installed version comes from `sbx exec <n> <binary> --version` in running sandboxes. Updates use only `codex update` or `claude update` inside the sandbox, after a confirmation.
-- **Always ignore** is a panel preference (`localStorage` `network.ignore`); Docker's approval queue and rules are unchanged.
+- **The approval popup** (alerts on) is a copy of the mod in `openOverlay({kind: "window"})` with `props: {part: "approval"}`, placed after a transparent full-size copy measured the window. It answers through `sbx policy approval respond` and writes to agents with `hc send --if <state>`, only on a click.
+- **Always ignore** is a panel preference (`data/docker-sbx/network.json`); Docker's approval queue and rules are unchanged.
 - **Close after opening** (setting, on by default): the panel closes after a successful launch, and stays open on errors, warnings or questions.
 - A row warns when a terminal on its machine has a parent on this computer or on another machine (`terminals()` `parent`).
 
 ## Built from
 - `mods/docker-sbx/main.js` (view) and `ui.js`.
-- `views/` (sandboxes, create, network, ports, agents, secrets, mcp, skills, settings, diagnostics, button), mixed into the panel.
-- `lib/` (pure, tested): sbx, hc, ssh, caps, model, lifecycle, external, agents, authprobe, sandboxenv, shortcut, toolbar, diagnose, redact, platform, create, paths, bulk, settings, policy, secrets, mcp, skills, wsform, credentials, netfilter, ports, agentversion.
+- `views/` (sandboxes, create, network, ports, agents, secrets, mcp, skills, settings, diagnostics, button, popup), mixed into the panel.
+- `lib/` (pure, tested): sbx, hc, ssh, caps, model, lifecycle, external, agents, authprobe, sandboxenv, shortcut, toolbar, diagnose, redact, platform, create, paths, bulk, settings, policy, secrets, mcp, skills, wsform, credentials, netfilter, ports, agentversion, attention, popup.
 - `herdr`: `exec`, `hc`, `readTextFile`, `writeTextFile` (layouts, on request), `shared`/`setShared`, `layouts`, `keys`, `knownAgents`, `spaces`, `agents`, `terminals`, `run` (`space.new`, `tab.new`, `agent.focus`, `pane.focus`), `openOverlay`, `cx.open_url`, `cx.write_to_clipboard`, `nextCommand`, `notify`, `localStorage`.
 - Programs: `sbx`, `hc`, `ssh`, `git` (optional: skill previews and update checks), `curl` (optional: agent kit versions).
 

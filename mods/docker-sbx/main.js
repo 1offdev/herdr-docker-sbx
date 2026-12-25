@@ -4,7 +4,7 @@
 // The same mod also draws its confirmation dialog: a copy opened with
 // openOverlay({mod: "docker-sbx", kind: "dialog", props: {confirm}}) answers
 // with run("docker-sbx.answer-<id>-yes|no"), which the panel receives through
-// nextCommand().
+// nextCommand(). Other copies: the button (views/button.js) and the approval popup (views/popup.js).
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import {
@@ -43,6 +43,7 @@ import { pendingSecret, SecretsView } from "./views/secrets.js";
 import { McpView } from "./views/mcp.js";
 import { SkillsView } from "./views/skills.js";
 import { ButtonView } from "./views/button.js";
+import { PopupView } from "./views/popup.js";
 import { PortsView } from "./views/ports.js";
 import { AgentsView } from "./views/agents.js";
 import { approvalCounts } from "./lib/netfilter.js";
@@ -74,6 +75,7 @@ export default class DockerSandboxes extends View {
     const p = props() ?? {};
     if (p.confirm) return this.initConfirm(p, cx);
     if (p.part === "button" || p.part === "toolbar") return this.initButton(p, cx);
+    if (p.part === "approval" || p.part === "approval-place") return this.initPopup(p, cx);
 
     this.handle = cx.focus_handle();
     this.search = InputState.new({ placeholder: "Search sandboxes" });
@@ -608,6 +610,8 @@ export default class DockerSandboxes extends View {
     const p = props() ?? {};
     if (p.confirm) return this.renderConfirm(p, cx);
     if (p.part === "button" || p.part === "toolbar") return this.renderButton(cx, p);
+    if (p.part === "approval-place") return this.renderPopupPlace(p);
+    if (p.part === "approval") return this.renderPopup(p);
     const t = theme();
     const rows = this.sandboxes ? buildRows({
       sandboxes: this.sandboxes, machines: this.machines, spaces: spaces(), agents: agents(), terminals: terminals(),
@@ -691,6 +695,7 @@ export default class DockerSandboxes extends View {
   async close() {
     // Esc or a click elsewhere closes the dialog: that's a "no".
     const p = props() ?? {};
+    if (p.part === "approval" || p.part === "approval-place") return this.popupClosed(p);
     if (p.confirm && !this.answered) { this.answered = true; run(`${MOD}.answer-${p.confirm.id}-no`); }
   }
 
@@ -714,6 +719,6 @@ export default class DockerSandboxes extends View {
 }
 
 // The section views add their methods to the panel (each file draws one section; state stays here).
-for (const V of [SandboxesView, CreateView, SettingsView, DiagnosticsView, NetworkView, SecretsView, McpView, SkillsView, ButtonView, PortsView, AgentsView]) {
+for (const V of [SandboxesView, CreateView, SettingsView, DiagnosticsView, NetworkView, SecretsView, McpView, SkillsView, ButtonView, PopupView, PortsView, AgentsView]) {
   for (const k of Object.getOwnPropertyNames(V.prototype)) if (k !== "constructor") DockerSandboxes.prototype[k] = V.prototype[k];
 }
